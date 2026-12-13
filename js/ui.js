@@ -31,7 +31,7 @@
   /* ---------------- terminal ---------------- */
   var sb = null;
   function scrollBottom() {
-    var t = $('scrollback');
+    var t = $('terminal');
     if (t) t.scrollTop = t.scrollHeight;
   }
   U.print = function (lines, cls) {
@@ -94,7 +94,10 @@
     (list || []).forEach(function (c) {
       var b = document.createElement('button');
       b.className = 'chip';
-      b.textContent = c;
+      // a long command gets a short label on the chip; the full command is what gets inserted
+      b.textContent = c.length > 24 ? c.slice(0, 22).replace(/\s+$/, '') + '\u2026' : c;
+      b.title = c;
+      b.setAttribute('aria-label', c);
       b.addEventListener('click', function (e) { e.preventDefault(); handlers.insert(c); });
       scroll.appendChild(b);
     });
@@ -173,7 +176,7 @@
     wrap.innerHTML =
       '<div class="menu-wrap">' +
       '<div class="brand"><h1>CYBER<span>//</span>EMPIRE</h1></div>' +
-      '<div class="tag" style="color:var(--dim);font-size:11.5px;letter-spacing:.2em;margin-top:8px">REAL COMMANDS. REAL SHELL. THIRTY JOBS.</div>' +
+      '<div class="menu-tag">REAL COMMANDS. REAL SHELL. THIRTY JOBS.</div>' +
       '<p class="menu-sub">You are <b>zero</b>, a freelance operator on a relay. WIRE sends the jobs. ' +
       'Every command you type runs against a real filesystem: permissions, owners and processes all behave. ' +
       'Type <b>help</b> inside a job if you get lost.</p>' +

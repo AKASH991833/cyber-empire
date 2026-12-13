@@ -52,6 +52,8 @@
     };
     ctx.markWrite = function (path, text) {
       ctx.writes[V.normalize(path)] = true;
+      var node = V.get(ctx.fs, V.normalize(path));
+      if (node) node.fromPrevious = false;
       if (level.onWrite) level.onWrite(ctx, V.normalize(path), text);
     };
     ctx.seen = function (path) { return !!ctx.reads[V.normalize(path)]; };
@@ -109,6 +111,10 @@
     if (!saved) return;
     var target = V.get(ctx.fs, '/home/zero', false);
     if (!target || target.t !== 'd') return;
+    (function mark(n) {
+      n.fromPrevious = true;
+      Object.keys(n.kids || {}).forEach(function (k) { mark(n.kids[k]); });
+    })(saved);
     (function merge(dest, src) {
       Object.keys(src.kids || {}).forEach(function (name) {
         var from = src.kids[name];
@@ -116,6 +122,16 @@
         if (from.t === 'd' && dest.kids[name].t === 'd') merge(dest.kids[name], from);
       });
     })(target, saved);
+  };
+
+  /* A file that exists this run, not one carried over from an earlier job. */
+  E.fresh = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return !!(n && !n.fromPrevious);
+  };
+  E.freshText = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return n && !n.fromPrevious && n.t === 'f' ? n.c : null;
   };
 
   /* Helper used by level checks. */

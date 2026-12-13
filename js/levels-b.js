@@ -30,7 +30,7 @@
     procs: BASE_PROCS,
     solution: ['zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > /home/zero/out/time.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/time.txt') || '';
+      var t = E.freshText(ctx, '/home/zero/out/time.txt') || '';
       return t.indexOf('2029-10-29 02:14:07') >= 0;
     },
     outro: 'Three failed logins from a blocked address, two days after they say the account did not exist. Somebody is lying.'
@@ -215,7 +215,7 @@
     procs: BASE_PROCS,
     solution: ['sudo -i', 'cp /root/.local/ledger.enc /home/zero/out/ledger.enc', 'exit'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/ledger.enc') || '';
+      var t = E.freshText(ctx, '/home/zero/out/ledger.enc') || '';
       return t.indexOf('9f41c0de77aa4b12') >= 0;
     },
     outro: 'That key reads the whole ledger. He is not paying for a key, he is paying for a person who will not ask.'
@@ -224,14 +224,13 @@
   level({
     id: 24, code: 'JOB 024', title: 'Three Files', reward: 1260,
     brief: 'Three payloads went to the vault and one of them was altered on the way. The manifest has the hashes.\n\nCheck all three, and write the name of the one that does not match into ~/out/tampered.txt.',
-    goal: 'Find the file whose hash does not match the manifest; write its name to ~/out/tampered.txt.',
-    hints: ['sha256sum FILE prints the hash.', 'You can hash several at once: sha256sum payload-1.bin payload-2.bin payload-3.bin', 'Compare against /srv/payload/manifest.txt.'],
-    bar: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'cat ~/out/tampered.txt'],
-    phoneTyped: 'echo payload-3.bin > ~/out/tampered.txt',
+    goal: 'Run the manifest\'s own check and write the failing line to ~/out/tampered.txt.',
+    hints: ['sha256sum FILE prints the hash.', 'sha256sum -c manifest.txt checks every file in the list and prints OK or FAILED.', 'Pipe the failures into the file: sha256sum -c manifest.txt 2>&1 | grep FAILED > ~/out/tampered.txt'],
+    bar: ['cd /srv/payload', 'sha256sum -c manifest.txt', 'sha256sum -c manifest.txt 2>&1 | grep FAILED > ~/out/tampered.txt', 'cat ~/out/tampered.txt'],
     spec: (function () {
       var p1 = 'PAYLOAD-1\nrows: 41000\nowner: aurora\n', p2 = 'PAYLOAD-2\nrows: 12300\nowner: meridian\n', p3 = 'PAYLOAD-3\nrows: 214\nowner: bakery\n';
       var h = CE.Shell.C.sha256;
-      var manifest = 'sha256 manifest - vault drop 11/07\n\npayload-1.bin  ' + h(p1) + '\npayload-2.bin  ' + h(p2) + '\npayload-3.bin  ' + h('PAYLOAD-3\nrows: 9\nowner: bakery\n') + '\n';
+      var manifest = h(p1) + '  payload-1.bin\n' + h(p2) + '  payload-2.bin\n' + h('PAYLOAD-3\nrows: 9\nowner: bakery\n') + '  payload-3.bin\n';
       return {
         '/home/zero': HOME(),
         '/home/zero/out': D(493, 'zero:zero'),
@@ -243,9 +242,9 @@
       };
     })(),
     procs: BASE_PROCS,
-    solution: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > /home/zero/out/tampered.txt'],
+    solution: ['cd /srv/payload', 'sha256sum -c manifest.txt', 'sha256sum -c manifest.txt 2>&1 | grep FAILED > /home/zero/out/tampered.txt'],
     check: function (ctx) {
-      return (E.text(ctx, '/home/zero/out/tampered.txt') || '').indexOf('payload-3.bin') >= 0;
+      return (E.freshText(ctx, '/home/zero/out/tampered.txt') || '').indexOf('payload-3.bin') >= 0;
     },
     outro: 'Payload three, nine rows instead of two hundred and fourteen. Somebody is skimming, and it is not you.'
   });
@@ -275,7 +274,7 @@
     id: 26, code: 'JOB 026', title: 'The Mirror', reward: 1400,
     brief: 'The 10.0.9.2 box was a mirror. The real one is somewhere else and its address is in their configs.\n\nFind the primary host under /etc/mirror, get the admin password, and read /srv/mirror/flag.txt on it.',
     goal: 'Find the primary host, log in as admin, read /srv/mirror/flag.txt.',
-    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt. If a file will not open, sudo can read it.', 'ssh admin@HOST, then cat the flag. The password becomes a button below once you read it.'],
+    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt. Read it and the password becomes a button below.', 'ssh admin@HOST, then cat the flag. The password becomes a button below once you read it.'],
     bar: ['ls /etc/mirror', 'grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'cat /srv/mirror/flag.txt'],
     spec: {
       '/home/zero': HOME(),
@@ -319,10 +318,10 @@
     procs: BASE_PROCS,
     solution: ['cat /srv/witness/contact.txt', 'cp /srv/witness/contact.txt /home/zero/out/'],
     check: function (ctx) {
-      return ctx.seen('/srv/witness/contact.txt') && (!!E.node(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
+      return ctx.seen('/srv/witness/contact.txt') && (E.fresh(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
     },
     resolveChoice: function (ctx) {
-      return E.node(ctx, '/home/zero/out/contact.txt') ? 'keep' : 'delete';
+      return E.fresh(ctx, '/home/zero/out/contact.txt') ? 'keep' : 'delete';
     },
     outroFor: {
       keep: 'Contract closed. He paid within the hour, which he has never done before. Her contact is in ~/out, and it stays there.',
@@ -356,7 +355,7 @@
     procs: BASE_PROCS,
     solution: ['chmod 600 /home/zero/.ssh/backup_key', 'ssh -i /home/zero/.ssh/backup_key admin@10.0.9.2', 'cat /srv/real/last.txt'],
     check: function (ctx) { return ctx.seen('/srv/real/last.txt'); },
-    outro: 'Your handle, attached as the source of every record. Fourteen jobs, one name, and it is yours.'
+    outro: 'Your handle, attached as the source of every record. Every job you closed, one name, and it is yours.'
   });
 
   level({

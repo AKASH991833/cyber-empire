@@ -15,7 +15,7 @@ The shell is the game. Every command runs against a virtual filesystem with real
 - `chmod 640 notes.txt` changes the mode, and the level check reads the new mode from the filesystem, not from a list of allowed answers.
 - `ps aux` prints a process table; `kill 9` on a PID that holds a file lock releases it, and only then does `mv` stop saying `Device or resource busy`.
 - `ssh admin@10.0.9.2` opens a second filesystem with its own prompt and its own users; `exit` comes back.
-- `tar -xzf`, `gunzip`, `base64 -d`, `sed -i`, `sha256sum` all operate on real bytes. The hashes are real SHA-256.
+- `tar -xzf`, `gunzip`, `base64 -d`, `sed -i`, `sha256sum` and `sha256sum -c` all operate on real bytes. The hashes are real SHA-256.
 
 Commands implemented (56, as `help` reports): `pwd cd ls cat head tail grep find stat file wc sort uniq cut tr sed tee mkdir touch rm cp mv ln chmod chown chgrp ps kill pkill sudo su ssh curl wget nc tar gzip gunzip zcat base64 strings sha256sum whoami id groups uname hostname date uptime env export echo history help man clear exit reset`.
 
@@ -62,6 +62,7 @@ It inlines `css/style.css` and the eight modules in `js/` into `template.html`. 
 node tests/solve.js        # runs every job's intended solution through the real shell
 node tests/chips.js        # solves every job using only the chips a phone shows
 node tests/syntax.js       # 20 checks on operators, redirection, globs, exit codes
+node tests/replay.js       # replays completed jobs and asserts none start complete
 node tests/playthrough.js  # plays all 30 jobs through the UI in headless Chrome
 node tests/phone.js        # plays all 30 jobs on a 390x844 touch viewport, chips only
 node tests/browser.js      # boots, plays job 1, checks both layouts

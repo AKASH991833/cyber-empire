@@ -61,6 +61,7 @@ body::after {
 .brand .tag { color: var(--dim); font-size: 12.5px; letter-spacing: 0.18em; }
 .menu-sub { color: var(--dim); font-size: 13px; margin: 14px 0 26px; line-height: 1.6; max-width: 52ch; }
 .menu-sub b { color: var(--amber); font-weight: 500; }
+.menu-tag { color: var(--dim); font-size: 11.5px; letter-spacing: 0.2em; margin-top: 8px; }
 .menu-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
 .btn {
   font-family: var(--mono); font-size: 14px; letter-spacing: 0.06em;
@@ -119,14 +120,14 @@ body::after {
 
 #terminal-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 #terminal {
-  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-  font-size: clamp(12px, 1.55vw, 14.5px); line-height: 1.55; outline: none;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 14px 16px;
+  font-size: clamp(12px, 1.55vw, 14.5px); line-height: 1.55; outline: none; -webkit-overflow-scrolling: touch;
 }
-#scrollback::-webkit-scrollbar { width: 10px; }
-#scrollback::-webkit-scrollbar-track { background: transparent; }
-#scrollback::-webkit-scrollbar-thumb { background: #1e2a37; border-radius: 6px; border: 3px solid #06080b; }
-#scrollback::-webkit-scrollbar-thumb:hover { background: #2a3a4a; }
-#scrollback { scrollbar-width: thin; scrollbar-color: #1e2a37 transparent; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 14px 6px; -webkit-overflow-scrolling: touch; }
+#terminal::-webkit-scrollbar { width: 10px; }
+#terminal::-webkit-scrollbar-track { background: transparent; }
+#terminal::-webkit-scrollbar-thumb { background: #1e2a37; border-radius: 6px; border: 3px solid #06080b; }
+#terminal::-webkit-scrollbar-thumb:hover { background: #2a3a4a; }
+#scrollback { scrollbar-width: thin; scrollbar-color: #1e2a37 transparent; overflow: visible; padding: 0; }
 #scrollback .line { white-space: pre-wrap; word-break: break-word; margin: 0; }
 #scrollback .line.cmd { color: #e6f1f7; }
 #scrollback .line.sys { color: var(--amber); }
@@ -136,7 +137,7 @@ body::after {
 .dim { color: var(--dim); }
 .bad { color: var(--red); }
 
-#inputline { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 14px 14px; flex-wrap: wrap; }
+#inputline { display: flex; align-items: center; gap: 8px; padding: 2px 0 0; flex-wrap: wrap; }
 .prompt { color: var(--accent); white-space: nowrap; }
 #input-text { white-space: pre-wrap; word-break: break-all; }
 .cursor { color: var(--accent); animation: blink 1.05s steps(1) infinite; }
@@ -156,11 +157,14 @@ body::after {
 .chips-scroll::-webkit-scrollbar { display: none; }
 .chips-keys { display: flex; gap: 6px; flex: 0 0 auto; }
 .chip.earned { color: var(--amber); border-color: rgba(240, 182, 74, 0.45); }
+@media (max-width: 480px) {
+  .menu-tag { font-size: 9.5px; letter-spacing: 0.1em; white-space: nowrap; }
+}
 @media (max-width: 720px) {
+  #terminal { padding: 12px 11px 14px; }
   .chip { font-size: 12px; padding: 11px 14px; min-height: 44px; }
   .chips-keys .chip.key { min-width: 64px; justify-content: center; }
-  #scrollback { padding: 12px 11px 4px; }
-  #inputline { padding: 2px 11px 12px; }
+  #inputline { padding: 2px 0 0; }
 }
 .chip {
   flex: 0 0 auto; font-family: var(--mono); font-size: 12px; color: #b9cbd7;
@@ -209,7 +213,7 @@ body::after {
 .end-body { font-size: 13.5px; line-height: 1.7; color: #c9d7e1; }
 .end-body p { margin: 0 0 12px; }
 .end-body p:last-child { color: var(--amber); }
-.end-path { font-size: 11.5px; letter-spacing: 0.08em; color: var(--dim); border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px; margin: 0 0 14px; }
+.end-path { font-size: 12.5px; color: var(--dim); margin: 0 0 16px; line-height: 1.6; font-style: italic; }
 
 @media (max-width: 720px) {
   #terminal { font-size: 12.5px; }
@@ -376,7 +380,8 @@ body::after {
   V.build = function (spec) {
     var root = V.dir(493, 'root:root');
     Object.keys(spec || {}).forEach(function (p) {
-      var node = spec[p];
+      // deep clone: a level's spec must never be mutated by play
+      var node = JSON.parse(JSON.stringify(spec[p]));
       var parts = V.normalize(p).split('/').filter(Boolean);
       if (!parts.length) return;
       var cur = root;
@@ -481,20 +486,28 @@ body::after {
     return segs;
   };
 
+  /* Returns [{v: text, q: was any of it quoted}]. Quoting matters: a quoted
+     word is never globbed and a quoted "2>" is not a redirect. */
   S.tokenize = function (seg) {
-    var out = [], cur = '', q = null, esc = false;
+    var out = [], cur = '', q = null, esc = false, quoted = false;
+    function flush() {
+      if (cur !== '' || quoted) { out.push({ v: cur, q: quoted }); cur = ''; quoted = false; }
+    }
     for (var i = 0; i < seg.length; i++) {
-      var ch = seg[i];
+      var ch = seg.charAt(i);
       if (esc) { cur += ch; esc = false; continue; }
       if (ch === '\\') { esc = true; continue; }
-      if (q) { if (ch === q) q = null; else cur += ch; continue; }
-      if (ch === '"' || ch === "'") { q = ch; continue; }
-      if (ch === ' ' || ch === '\t') { if (cur !== '') { out.push(cur); cur = ''; } continue; }
+      if (q) { if (ch === q) q = null; else { cur += ch; quoted = true; } continue; }
+      if (ch === '"' || ch === "'") { q = ch; quoted = true; continue; }
+      if (ch === ' ' || ch === '\t') { flush(); continue; }
       cur += ch;
     }
-    if (cur !== '') out.push(cur);
+    flush();
     return out;
   };
+
+  /* Plain strings, for callers that do not care about quoting. */
+  S.words = function (seg) { return S.tokenize(seg).map(function (t) { return t.v; }); };
 
   /* ---------------- helpers ---------------- */
   function home(ctx) { return (ctx.user && ctx.user.home) || '/home/' + (ctx.user ? ctx.user.name : 'zero'); }
@@ -939,10 +952,17 @@ body::after {
       if (!node) { errs.push('cp: cannot stat \'' + a + '\': No such file or directory'); return; }
       if (node.t === 'd' && !(p.f.r || p.f.R)) { errs.push('cp: -r not specified; omitting directory \'' + a + '\''); return; }
       if (!V.can(node, ctx.user, 'r')) { errs.push('cp: cannot open \'' + a + '\' for reading: Permission denied'); return; }
+      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+        errs.push('cp: cannot create regular file \'' + dest + '\': Not a directory'); return;
+      }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
+      if (destNode && destNode.t !== 'd') { errs.push('cp: cannot overwrite non-directory \'' + dest + '\' with directory \'' + a + '\''); return; }
       var parent = V.get(ctx.fs, V.dirname(target));
       if (!parent || !V.can(parent, ctx.user, 'w')) { errs.push('cp: cannot create \'' + target + '\': Permission denied'); return; }
-      parent.kids[V.basename(target)] = JSON.parse(JSON.stringify(node));
+      var copy = JSON.parse(JSON.stringify(node));
+      delete copy.fromPrevious;
+      parent.kids[V.basename(target)] = copy;
+      ctx.markWrite(target, copy.c || '');
     });
     return { out: [], err: errs, code: errs.length ? 1 : 0 };
   };
@@ -960,11 +980,16 @@ body::after {
       if (node.lock) { errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Device or resource busy'); return; }
       var parent = V.get(ctx.fs, V.dirname(src));
       if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
+      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+        errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Not a directory'); return;
+      }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
       var tparent = V.get(ctx.fs, V.dirname(target));
       if (!tparent || !V.can(tparent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
       delete parent.kids[V.basename(src)];
+      delete node.fromPrevious;
       tparent.kids[V.basename(target)] = node;
+      ctx.markWrite(target, node.c || '');
       if (ctx.cwd === src) ctx.cwd = target;
     });
     return { out: [], err: errs, code: errs.length ? 1 : 0 };
@@ -1216,8 +1241,9 @@ body::after {
       var path = abs(ctx, f);
       var node = V.get(ctx.fs, path);
       if (node && !V.can(node, ctx.user, 'w')) return;
-      V.write(ctx.fs, path, (stdin || '') + '\n', p.f.a);
-      ctx.markWrite(path, stdin || '');
+      var clean = (stdin || '').replace(/[\x01-\x08]/g, '');
+      V.write(ctx.fs, path, clean + '\n', p.f.a);
+      ctx.markWrite(path, clean);
     });
     return ok(S.lines(stdin || ''));
   };
@@ -1579,6 +1605,29 @@ body::after {
   C.sha256 = sha256;
 
   C.sha256sum = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    if (p.f.c) {
+      var manifest = p.a[0];
+      if (!manifest) return bad('sha256sum: missing operand');
+      var r = S.readFile(ctx, S.abs(ctx, manifest), 'sha256sum');
+      if (r.err) return bad('sha256sum: ' + manifest + ': ' + r.err);
+      ctx.markRead(S.abs(ctx, manifest), r.text);
+      var out = [], bads = 0;
+      S.lines(r.text || '').forEach(function (line) {
+        var m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
+        if (!m) return;
+        var name = m[2].trim();
+        var node = V.get(ctx.fs, S.abs(ctx, name));
+        if (!node) { out.push(BAD(name + ': FAILED open or read')); bads++; return; }
+        var got = sha256(node.c || '');
+        if (got === m[1]) out.push(name + ': ' + AC('OK'));
+        else { out.push(name + ': ' + BAD('FAILED')); bads++; }
+      });
+      var summary = bads
+        ? ['sha256sum: WARNING: ' + bads + ' computed checksum' + (bads > 1 ? 's' : '') + ' did NOT match']
+        : [];
+      return { out: out, err: summary, code: bads ? 1 : 0 };
+    }
     if (!argv.length) {
       if (stdin === undefined) return bad('sha256sum: missing operand');
       return ok([sha256(stdin) + '  -']);
@@ -1614,7 +1663,7 @@ body::after {
     curl: 'fetch a URL. -o file saves it',
     wc: 'count lines, words, bytes',
     strings: 'pull readable text out of a binary',
-    sha256sum: 'hash a file, to prove it has not changed',
+    sha256sum: 'hash a file. sha256sum -c manifest.txt checks files against a list of hashes',
     history: 'commands you typed. history -c clears it',
     export: 'set a variable for this session'
   };
@@ -1708,22 +1757,25 @@ body::after {
       var redir = null, append = false, errRedir = null, errAppend = false, mergeErr = false, inFile = null;
       var toks = [];
       for (var j = 0; j < tokens.length; j++) {
-        var t = tokens[j];
-        if (t === '2>&1') { mergeErr = true; continue; }
-        if (t.indexOf('2>>') === 0) { errRedir = t.slice(3) || tokens[++j]; errAppend = true; continue; }
-        if (t.indexOf('2>') === 0) { errRedir = t.slice(2) || tokens[++j]; continue; }
-        if (t === '>' || t === '>>') { redir = tokens[++j]; append = t === '>>'; continue; }
-        if (t.charAt(0) === '>' && t.length > 1) { redir = t.slice(1); continue; }
-        if (t === '<') { inFile = tokens[++j]; continue; }
-        if (t.charAt(0) === '<' && t.length > 1) { inFile = t.slice(1); continue; }
-        toks.push(t);
+        var tk = tokens[j];
+        var t = tk.v;
+        if (!tk.q) {
+          if (t === '2>&1') { mergeErr = true; continue; }
+          if (t.indexOf('2>>') === 0) { errRedir = t.slice(3) || (tokens[++j] || {}).v; errAppend = true; continue; }
+          if (t.indexOf('2>') === 0) { errRedir = t.slice(2) || (tokens[++j] || {}).v; continue; }
+          if (t === '>' || t === '>>') { redir = (tokens[++j] || {}).v; append = t === '>>'; continue; }
+          if (t.charAt(0) === '>' && t.length > 1) { redir = t.slice(1); continue; }
+          if (t === '<') { inFile = (tokens[++j] || {}).v; continue; }
+          if (t.charAt(0) === '<' && t.length > 1) { inFile = t.slice(1); continue; }
+        }
+        toks.push(tk);
       }
       if (!toks.length) continue;
-      var name = toks.shift();
+      var name = toks.shift().v;
       var fn = C[name];
       if (!fn) { err.push('bash: ' + name + ': command not found'); return { out: [], err: err, code: 127 }; }
       var argv = [];
-      toks.forEach(function (a) { argv = argv.concat(expandGlob(ctx, a)); });
+      toks.forEach(function (a) { argv = argv.concat(a.q ? [a.v] : expandGlob(ctx, a.v)); });
       if (inFile) {
         var r = S.readFile(ctx, S.abs(ctx, inFile), name);
         if (r.err) { err.push('bash: ' + inFile + ': No such file or directory'); return { out: [], err: err, code: 1 }; }
@@ -1746,7 +1798,6 @@ body::after {
       if (res.reset) flags.reset = true;
       if (res.quit) flags.quit = true;
       if (res.ask) return { out: out, err: err, code: 0, ask: res.ask };
-      stdin = out.join('\n');
       if (redir) {
         var path = S.abs(ctx, redir);
         var parent = V.get(ctx.fs, V.dirname(path));
@@ -1756,9 +1807,10 @@ body::after {
         else if (!V.can(parent, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
         else if (existing && existing.t === 'f' && !V.can(existing, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
         else {
-          V.write(ctx.fs, path, stdin + '\n', append);
-          ctx.markWrite(path, stdin);
-          ctx.flag('write', path, stdin);
+          var payload = out.join('\n').replace(/[\x01-\x08]/g, '');
+          V.write(ctx.fs, path, payload + '\n', append);
+          ctx.markWrite(path, payload);
+          ctx.flag('write', path, payload);
         }
         out = [];
       }
@@ -1772,6 +1824,7 @@ body::after {
         }
       }
       if (mergeErr) { out = out.concat(err.map(function (e) { return '\x07' + e + '\x08'; })); err = []; }
+      stdin = out.join('\n');
     }
     return { out: out, err: err, code: code, clear: flags.clear, reset: flags.reset, quit: flags.quit };
   }
@@ -1851,6 +1904,8 @@ body::after {
     };
     ctx.markWrite = function (path, text) {
       ctx.writes[V.normalize(path)] = true;
+      var node = V.get(ctx.fs, V.normalize(path));
+      if (node) node.fromPrevious = false;
       if (level.onWrite) level.onWrite(ctx, V.normalize(path), text);
     };
     ctx.seen = function (path) { return !!ctx.reads[V.normalize(path)]; };
@@ -1908,6 +1963,10 @@ body::after {
     if (!saved) return;
     var target = V.get(ctx.fs, '/home/zero', false);
     if (!target || target.t !== 'd') return;
+    (function mark(n) {
+      n.fromPrevious = true;
+      Object.keys(n.kids || {}).forEach(function (k) { mark(n.kids[k]); });
+    })(saved);
     (function merge(dest, src) {
       Object.keys(src.kids || {}).forEach(function (name) {
         var from = src.kids[name];
@@ -1915,6 +1974,16 @@ body::after {
         if (from.t === 'd' && dest.kids[name].t === 'd') merge(dest.kids[name], from);
       });
     })(target, saved);
+  };
+
+  /* A file that exists this run, not one carried over from an earlier job. */
+  E.fresh = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return !!(n && !n.fromPrevious);
+  };
+  E.freshText = function (ctx, path) {
+    var n = V.get(ctx.fs, path);
+    return n && !n.fromPrevious && n.t === 'f' ? n.c : null;
   };
 
   /* Helper used by level checks. */
@@ -2078,7 +2147,7 @@ body::after {
     solution: ['mkdir -p /home/zero/out', 'tar -czf /home/zero/out/evidence.tar.gz /var/log/app', 'tar -tzf /home/zero/out/evidence.tar.gz'],
     check: function (ctx) {
       var n = E.node(ctx, '/home/zero/out/evidence.tar.gz');
-      if (!n || !n.isTar) return false;
+      if (!n || !n.isTar || !E.fresh(ctx, '/home/zero/out/evidence.tar.gz')) return false;
       var list = JSON.parse((n.c || '').slice(5) || '[]');
       return list.length >= 4 && ctx.seen('/home/zero/out/evidence.tar.gz');
     },
@@ -2202,7 +2271,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['cat /srv/api/token.b64', 'base64 -d /srv/api/token.b64', 'base64 -d /srv/api/token.b64 > /home/zero/out/token.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/token.txt');
+      var t = E.freshText(ctx, '/home/zero/out/token.txt');
       return !!t && t.trim() === 'svc-token-sk_9a41f0_gateway';
     },
     outro: 'svc-token-sk_9a41f0_gateway. That is a production token. It is worth more than the job paid.'
@@ -2257,7 +2326,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > /home/zero/out/attacker.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/attacker.txt') || '';
+      var t = E.freshText(ctx, '/home/zero/out/attacker.txt') || '';
       return t.indexOf('203.0.113.44') >= 0;
     },
     outro: 'Nine failed logins from one address in twenty minutes. Somebody is patient and not very good.'
@@ -2340,7 +2409,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > /home/zero/out/time.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/time.txt') || '';
+      var t = E.freshText(ctx, '/home/zero/out/time.txt') || '';
       return t.indexOf('2029-10-29 02:14:07') >= 0;
     },
     outro: 'Three failed logins from a blocked address, two days after they say the account did not exist. Somebody is lying.'
@@ -2525,7 +2594,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['sudo -i', 'cp /root/.local/ledger.enc /home/zero/out/ledger.enc', 'exit'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/ledger.enc') || '';
+      var t = E.freshText(ctx, '/home/zero/out/ledger.enc') || '';
       return t.indexOf('9f41c0de77aa4b12') >= 0;
     },
     outro: 'That key reads the whole ledger. He is not paying for a key, he is paying for a person who will not ask.'
@@ -2534,14 +2603,13 @@ body::after {
   level({
     id: 24, code: 'JOB 024', title: 'Three Files', reward: 1260,
     brief: 'Three payloads went to the vault and one of them was altered on the way. The manifest has the hashes.\n\nCheck all three, and write the name of the one that does not match into ~/out/tampered.txt.',
-    goal: 'Find the file whose hash does not match the manifest; write its name to ~/out/tampered.txt.',
-    hints: ['sha256sum FILE prints the hash.', 'You can hash several at once: sha256sum payload-1.bin payload-2.bin payload-3.bin', 'Compare against /srv/payload/manifest.txt.'],
-    bar: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'cat ~/out/tampered.txt'],
-    phoneTyped: 'echo payload-3.bin > ~/out/tampered.txt',
+    goal: 'Run the manifest\'s own check and write the failing line to ~/out/tampered.txt.',
+    hints: ['sha256sum FILE prints the hash.', 'sha256sum -c manifest.txt checks every file in the list and prints OK or FAILED.', 'Pipe the failures into the file: sha256sum -c manifest.txt 2>&1 | grep FAILED > ~/out/tampered.txt'],
+    bar: ['cd /srv/payload', 'sha256sum -c manifest.txt', 'sha256sum -c manifest.txt 2>&1 | grep FAILED > ~/out/tampered.txt', 'cat ~/out/tampered.txt'],
     spec: (function () {
       var p1 = 'PAYLOAD-1\nrows: 41000\nowner: aurora\n', p2 = 'PAYLOAD-2\nrows: 12300\nowner: meridian\n', p3 = 'PAYLOAD-3\nrows: 214\nowner: bakery\n';
       var h = CE.Shell.C.sha256;
-      var manifest = 'sha256 manifest - vault drop 11/07\n\npayload-1.bin  ' + h(p1) + '\npayload-2.bin  ' + h(p2) + '\npayload-3.bin  ' + h('PAYLOAD-3\nrows: 9\nowner: bakery\n') + '\n';
+      var manifest = h(p1) + '  payload-1.bin\n' + h(p2) + '  payload-2.bin\n' + h('PAYLOAD-3\nrows: 9\nowner: bakery\n') + '  payload-3.bin\n';
       return {
         '/home/zero': HOME(),
         '/home/zero/out': D(493, 'zero:zero'),
@@ -2553,9 +2621,9 @@ body::after {
       };
     })(),
     procs: BASE_PROCS,
-    solution: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > /home/zero/out/tampered.txt'],
+    solution: ['cd /srv/payload', 'sha256sum -c manifest.txt', 'sha256sum -c manifest.txt 2>&1 | grep FAILED > /home/zero/out/tampered.txt'],
     check: function (ctx) {
-      return (E.text(ctx, '/home/zero/out/tampered.txt') || '').indexOf('payload-3.bin') >= 0;
+      return (E.freshText(ctx, '/home/zero/out/tampered.txt') || '').indexOf('payload-3.bin') >= 0;
     },
     outro: 'Payload three, nine rows instead of two hundred and fourteen. Somebody is skimming, and it is not you.'
   });
@@ -2585,7 +2653,7 @@ body::after {
     id: 26, code: 'JOB 026', title: 'The Mirror', reward: 1400,
     brief: 'The 10.0.9.2 box was a mirror. The real one is somewhere else and its address is in their configs.\n\nFind the primary host under /etc/mirror, get the admin password, and read /srv/mirror/flag.txt on it.',
     goal: 'Find the primary host, log in as admin, read /srv/mirror/flag.txt.',
-    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt. If a file will not open, sudo can read it.', 'ssh admin@HOST, then cat the flag. The password becomes a button below once you read it.'],
+    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt. Read it and the password becomes a button below.', 'ssh admin@HOST, then cat the flag. The password becomes a button below once you read it.'],
     bar: ['ls /etc/mirror', 'grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'cat /srv/mirror/flag.txt'],
     spec: {
       '/home/zero': HOME(),
@@ -2629,10 +2697,10 @@ body::after {
     procs: BASE_PROCS,
     solution: ['cat /srv/witness/contact.txt', 'cp /srv/witness/contact.txt /home/zero/out/'],
     check: function (ctx) {
-      return ctx.seen('/srv/witness/contact.txt') && (!!E.node(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
+      return ctx.seen('/srv/witness/contact.txt') && (E.fresh(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
     },
     resolveChoice: function (ctx) {
-      return E.node(ctx, '/home/zero/out/contact.txt') ? 'keep' : 'delete';
+      return E.fresh(ctx, '/home/zero/out/contact.txt') ? 'keep' : 'delete';
     },
     outroFor: {
       keep: 'Contract closed. He paid within the hour, which he has never done before. Her contact is in ~/out, and it stays there.',
@@ -2666,7 +2734,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['chmod 600 /home/zero/.ssh/backup_key', 'ssh -i /home/zero/.ssh/backup_key admin@10.0.9.2', 'cat /srv/real/last.txt'],
     check: function (ctx) { return ctx.seen('/srv/real/last.txt'); },
-    outro: 'Your handle, attached as the source of every record. Fourteen jobs, one name, and it is yours.'
+    outro: 'Your handle, attached as the source of every record. Every job you closed, one name, and it is yours.'
   });
 
   level({
@@ -2930,7 +2998,7 @@ body::after {
   /* ---------------- terminal ---------------- */
   var sb = null;
   function scrollBottom() {
-    var t = $('scrollback');
+    var t = $('terminal');
     if (t) t.scrollTop = t.scrollHeight;
   }
   U.print = function (lines, cls) {
@@ -2993,7 +3061,10 @@ body::after {
     (list || []).forEach(function (c) {
       var b = document.createElement('button');
       b.className = 'chip';
-      b.textContent = c;
+      // a long command gets a short label on the chip; the full command is what gets inserted
+      b.textContent = c.length > 24 ? c.slice(0, 22).replace(/\s+$/, '') + '\u2026' : c;
+      b.title = c;
+      b.setAttribute('aria-label', c);
       b.addEventListener('click', function (e) { e.preventDefault(); handlers.insert(c); });
       scroll.appendChild(b);
     });
@@ -3072,7 +3143,7 @@ body::after {
     wrap.innerHTML =
       '<div class="menu-wrap">' +
       '<div class="brand"><h1>CYBER<span>//</span>EMPIRE</h1></div>' +
-      '<div class="tag" style="color:var(--dim);font-size:11.5px;letter-spacing:.2em;margin-top:8px">REAL COMMANDS. REAL SHELL. THIRTY JOBS.</div>' +
+      '<div class="menu-tag">REAL COMMANDS. REAL SHELL. THIRTY JOBS.</div>' +
       '<p class="menu-sub">You are <b>zero</b>, a freelance operator on a relay. WIRE sends the jobs. ' +
       'Every command you type runs against a real filesystem: permissions, owners and processes all behave. ' +
       'Type <b>help</b> inside a job if you get lost.</p>' +
@@ -3383,7 +3454,8 @@ body::after {
     var end = CE.Levels.ending(save);
     var kept = save.choices['22'] === 'keep';
     var witness = save.choices['27'] === 'keep';
-    end.path = 'You kept the dossier: ' + (kept ? 'yes' : 'no') + '.  You kept her contact: ' + (witness ? 'yes' : 'no') + '.';
+    end.path = (kept ? 'You kept a copy of the dossier' : 'You handed the dossier over') + ', and ' +
+      (witness ? 'you kept her contact.' : 'you deleted her contact.');
     UI.ending(end, { credits: save.credits, jobs: Object.keys(save.done).length }, toMenu, function () {
       UI.confirm('RESTART', 'Play the thirty jobs again from job 001? Your credits and choices start over.', 'RESTART', function () {
         var muted = save.muted;

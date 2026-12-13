@@ -26,20 +26,28 @@
     return segs;
   };
 
+  /* Returns [{v: text, q: was any of it quoted}]. Quoting matters: a quoted
+     word is never globbed and a quoted "2>" is not a redirect. */
   S.tokenize = function (seg) {
-    var out = [], cur = '', q = null, esc = false;
+    var out = [], cur = '', q = null, esc = false, quoted = false;
+    function flush() {
+      if (cur !== '' || quoted) { out.push({ v: cur, q: quoted }); cur = ''; quoted = false; }
+    }
     for (var i = 0; i < seg.length; i++) {
-      var ch = seg[i];
+      var ch = seg.charAt(i);
       if (esc) { cur += ch; esc = false; continue; }
       if (ch === '\\') { esc = true; continue; }
-      if (q) { if (ch === q) q = null; else cur += ch; continue; }
-      if (ch === '"' || ch === "'") { q = ch; continue; }
-      if (ch === ' ' || ch === '\t') { if (cur !== '') { out.push(cur); cur = ''; } continue; }
+      if (q) { if (ch === q) q = null; else { cur += ch; quoted = true; } continue; }
+      if (ch === '"' || ch === "'") { q = ch; quoted = true; continue; }
+      if (ch === ' ' || ch === '\t') { flush(); continue; }
       cur += ch;
     }
-    if (cur !== '') out.push(cur);
+    flush();
     return out;
   };
+
+  /* Plain strings, for callers that do not care about quoting. */
+  S.words = function (seg) { return S.tokenize(seg).map(function (t) { return t.v; }); };
 
   /* ---------------- helpers ---------------- */
   function home(ctx) { return (ctx.user && ctx.user.home) || '/home/' + (ctx.user ? ctx.user.name : 'zero'); }
@@ -484,10 +492,17 @@
       if (!node) { errs.push('cp: cannot stat \'' + a + '\': No such file or directory'); return; }
       if (node.t === 'd' && !(p.f.r || p.f.R)) { errs.push('cp: -r not specified; omitting directory \'' + a + '\''); return; }
       if (!V.can(node, ctx.user, 'r')) { errs.push('cp: cannot open \'' + a + '\' for reading: Permission denied'); return; }
+      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+        errs.push('cp: cannot create regular file \'' + dest + '\': Not a directory'); return;
+      }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
+      if (destNode && destNode.t !== 'd') { errs.push('cp: cannot overwrite non-directory \'' + dest + '\' with directory \'' + a + '\''); return; }
       var parent = V.get(ctx.fs, V.dirname(target));
       if (!parent || !V.can(parent, ctx.user, 'w')) { errs.push('cp: cannot create \'' + target + '\': Permission denied'); return; }
-      parent.kids[V.basename(target)] = JSON.parse(JSON.stringify(node));
+      var copy = JSON.parse(JSON.stringify(node));
+      delete copy.fromPrevious;
+      parent.kids[V.basename(target)] = copy;
+      ctx.markWrite(target, copy.c || '');
     });
     return { out: [], err: errs, code: errs.length ? 1 : 0 };
   };
@@ -505,11 +520,16 @@
       if (node.lock) { errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Device or resource busy'); return; }
       var parent = V.get(ctx.fs, V.dirname(src));
       if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
+      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+        errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Not a directory'); return;
+      }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
       var tparent = V.get(ctx.fs, V.dirname(target));
       if (!tparent || !V.can(tparent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
       delete parent.kids[V.basename(src)];
+      delete node.fromPrevious;
       tparent.kids[V.basename(target)] = node;
+      ctx.markWrite(target, node.c || '');
       if (ctx.cwd === src) ctx.cwd = target;
     });
     return { out: [], err: errs, code: errs.length ? 1 : 0 };
@@ -761,8 +781,9 @@
       var path = abs(ctx, f);
       var node = V.get(ctx.fs, path);
       if (node && !V.can(node, ctx.user, 'w')) return;
-      V.write(ctx.fs, path, (stdin || '') + '\n', p.f.a);
-      ctx.markWrite(path, stdin || '');
+      var clean = (stdin || '').replace(/[\x01-\x08]/g, '');
+      V.write(ctx.fs, path, clean + '\n', p.f.a);
+      ctx.markWrite(path, clean);
     });
     return ok(S.lines(stdin || ''));
   };
@@ -1124,6 +1145,29 @@
   C.sha256 = sha256;
 
   C.sha256sum = function (ctx, argv, stdin) {
+    var p = S.parseFlags(argv);
+    if (p.f.c) {
+      var manifest = p.a[0];
+      if (!manifest) return bad('sha256sum: missing operand');
+      var r = S.readFile(ctx, S.abs(ctx, manifest), 'sha256sum');
+      if (r.err) return bad('sha256sum: ' + manifest + ': ' + r.err);
+      ctx.markRead(S.abs(ctx, manifest), r.text);
+      var out = [], bads = 0;
+      S.lines(r.text || '').forEach(function (line) {
+        var m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
+        if (!m) return;
+        var name = m[2].trim();
+        var node = V.get(ctx.fs, S.abs(ctx, name));
+        if (!node) { out.push(BAD(name + ': FAILED open or read')); bads++; return; }
+        var got = sha256(node.c || '');
+        if (got === m[1]) out.push(name + ': ' + AC('OK'));
+        else { out.push(name + ': ' + BAD('FAILED')); bads++; }
+      });
+      var summary = bads
+        ? ['sha256sum: WARNING: ' + bads + ' computed checksum' + (bads > 1 ? 's' : '') + ' did NOT match']
+        : [];
+      return { out: out, err: summary, code: bads ? 1 : 0 };
+    }
     if (!argv.length) {
       if (stdin === undefined) return bad('sha256sum: missing operand');
       return ok([sha256(stdin) + '  -']);
@@ -1159,7 +1203,7 @@
     curl: 'fetch a URL. -o file saves it',
     wc: 'count lines, words, bytes',
     strings: 'pull readable text out of a binary',
-    sha256sum: 'hash a file, to prove it has not changed',
+    sha256sum: 'hash a file. sha256sum -c manifest.txt checks files against a list of hashes',
     history: 'commands you typed. history -c clears it',
     export: 'set a variable for this session'
   };
@@ -1253,22 +1297,25 @@
       var redir = null, append = false, errRedir = null, errAppend = false, mergeErr = false, inFile = null;
       var toks = [];
       for (var j = 0; j < tokens.length; j++) {
-        var t = tokens[j];
-        if (t === '2>&1') { mergeErr = true; continue; }
-        if (t.indexOf('2>>') === 0) { errRedir = t.slice(3) || tokens[++j]; errAppend = true; continue; }
-        if (t.indexOf('2>') === 0) { errRedir = t.slice(2) || tokens[++j]; continue; }
-        if (t === '>' || t === '>>') { redir = tokens[++j]; append = t === '>>'; continue; }
-        if (t.charAt(0) === '>' && t.length > 1) { redir = t.slice(1); continue; }
-        if (t === '<') { inFile = tokens[++j]; continue; }
-        if (t.charAt(0) === '<' && t.length > 1) { inFile = t.slice(1); continue; }
-        toks.push(t);
+        var tk = tokens[j];
+        var t = tk.v;
+        if (!tk.q) {
+          if (t === '2>&1') { mergeErr = true; continue; }
+          if (t.indexOf('2>>') === 0) { errRedir = t.slice(3) || (tokens[++j] || {}).v; errAppend = true; continue; }
+          if (t.indexOf('2>') === 0) { errRedir = t.slice(2) || (tokens[++j] || {}).v; continue; }
+          if (t === '>' || t === '>>') { redir = (tokens[++j] || {}).v; append = t === '>>'; continue; }
+          if (t.charAt(0) === '>' && t.length > 1) { redir = t.slice(1); continue; }
+          if (t === '<') { inFile = (tokens[++j] || {}).v; continue; }
+          if (t.charAt(0) === '<' && t.length > 1) { inFile = t.slice(1); continue; }
+        }
+        toks.push(tk);
       }
       if (!toks.length) continue;
-      var name = toks.shift();
+      var name = toks.shift().v;
       var fn = C[name];
       if (!fn) { err.push('bash: ' + name + ': command not found'); return { out: [], err: err, code: 127 }; }
       var argv = [];
-      toks.forEach(function (a) { argv = argv.concat(expandGlob(ctx, a)); });
+      toks.forEach(function (a) { argv = argv.concat(a.q ? [a.v] : expandGlob(ctx, a.v)); });
       if (inFile) {
         var r = S.readFile(ctx, S.abs(ctx, inFile), name);
         if (r.err) { err.push('bash: ' + inFile + ': No such file or directory'); return { out: [], err: err, code: 1 }; }
@@ -1291,7 +1338,6 @@
       if (res.reset) flags.reset = true;
       if (res.quit) flags.quit = true;
       if (res.ask) return { out: out, err: err, code: 0, ask: res.ask };
-      stdin = out.join('\n');
       if (redir) {
         var path = S.abs(ctx, redir);
         var parent = V.get(ctx.fs, V.dirname(path));
@@ -1301,9 +1347,10 @@
         else if (!V.can(parent, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
         else if (existing && existing.t === 'f' && !V.can(existing, ctx.user, 'w')) { err.push('bash: ' + redir + ': Permission denied'); code = 1; }
         else {
-          V.write(ctx.fs, path, stdin + '\n', append);
-          ctx.markWrite(path, stdin);
-          ctx.flag('write', path, stdin);
+          var payload = out.join('\n').replace(/[\x01-\x08]/g, '');
+          V.write(ctx.fs, path, payload + '\n', append);
+          ctx.markWrite(path, payload);
+          ctx.flag('write', path, payload);
         }
         out = [];
       }
@@ -1317,6 +1364,7 @@
         }
       }
       if (mergeErr) { out = out.concat(err.map(function (e) { return '\x07' + e + '\x08'; })); err = []; }
+      stdin = out.join('\n');
     }
     return { out: out, err: err, code: code, clear: flags.clear, reset: flags.reset, quit: flags.quit };
   }

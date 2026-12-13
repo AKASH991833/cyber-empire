@@ -1,0 +1,36 @@
+const puppeteer = require('puppeteer-core');
+const path = require('path');
+const URL = 'file://' + path.resolve(__dirname, '../index.html');
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+  const d = await b.newPage();
+  await d.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+  await d.goto(URL, { waitUntil: 'load' });
+  await d.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  const done = {}; for (let i = 1; i <= 13; i++) done[i] = 1;
+  await d.evaluate((s) => localStorage.setItem('cyber-empire-save-v1', JSON.stringify(s)), { v: 1, maxLevel: 20, credits: 7000, done, choices: {}, muted: true, started: true });
+  await d.reload({ waitUntil: 'load' });
+  await d.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  await d.click('[data-id="14"]');
+  await d.waitForSelector('#overlay .card');
+  await d.click('#c-ok');
+  await sleep(300);
+  await d.screenshot({ path: 'shots/v2-job14-start.png' });
+
+  const p = await b.newPage();
+  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.goto(URL, { waitUntil: 'load' });
+  await p.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  await p.screenshot({ path: 'shots/v2-menu-phone.png' });
+  await p.evaluate((s) => localStorage.setItem('cyber-empire-save-v1', JSON.stringify(s)), { v: 1, maxLevel: 20, credits: 7000, done, choices: {}, muted: true, started: true });
+  await p.reload({ waitUntil: 'load' });
+  await p.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  await p.tap('[data-id="14"]');
+  await p.waitForSelector('#overlay .card');
+  await p.tap('#c-ok');
+  await sleep(300);
+  await p.screenshot({ path: 'shots/v2-job14-phone.png' });
+  await b.close();
+  console.log('ok');
+})();

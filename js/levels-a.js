@@ -139,7 +139,7 @@
     solution: ['mkdir -p /home/zero/out', 'tar -czf /home/zero/out/evidence.tar.gz /var/log/app', 'tar -tzf /home/zero/out/evidence.tar.gz'],
     check: function (ctx) {
       var n = E.node(ctx, '/home/zero/out/evidence.tar.gz');
-      if (!n || !n.isTar) return false;
+      if (!n || !n.isTar || !E.fresh(ctx, '/home/zero/out/evidence.tar.gz')) return false;
       var list = JSON.parse((n.c || '').slice(5) || '[]');
       return list.length >= 4 && ctx.seen('/home/zero/out/evidence.tar.gz');
     },
@@ -263,7 +263,7 @@
     procs: BASE_PROCS,
     solution: ['cat /srv/api/token.b64', 'base64 -d /srv/api/token.b64', 'base64 -d /srv/api/token.b64 > /home/zero/out/token.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/token.txt');
+      var t = E.freshText(ctx, '/home/zero/out/token.txt');
       return !!t && t.trim() === 'svc-token-sk_9a41f0_gateway';
     },
     outro: 'svc-token-sk_9a41f0_gateway. That is a production token. It is worth more than the job paid.'
@@ -318,7 +318,7 @@
     procs: BASE_PROCS,
     solution: ['cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > /home/zero/out/attacker.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/attacker.txt') || '';
+      var t = E.freshText(ctx, '/home/zero/out/attacker.txt') || '';
       return t.indexOf('203.0.113.44') >= 0;
     },
     outro: 'Nine failed logins from one address in twenty minutes. Somebody is patient and not very good.'

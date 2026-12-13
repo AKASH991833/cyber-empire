@@ -25,6 +25,16 @@ Result: **30/30**. Job 24 is the one exception the game tells you about: the bar
 
 `node tests/syntax.js` - **20/20 pass**: `;` `&&` `||`, `2>/dev/null`, `2>&1`, stderr to a file, globs at the top level and inside a subdirectory, `<` input redirection, trailing-pipe syntax error, `grep -e`, `touch` on a bad path, `echo $?` after success and failure, `cd -`, `mkdir -p a/b/c`, `mkdir` without `-p` still failing, permission-denied naming the file, `help` not leaking internals, `exit` inside a root session, `su` without a password.
 
+## 1d. Replay is clean (the bug a full playthrough cannot see)
+
+`node tests/replay.js` plays a job, goes back to the level select, opens the same job again in the same page session, and asserts it is not already complete. Nine jobs that had the defect - 5, 10, 11, 13, 14, 16, 19, 23, 24 - all pass: **9/9**, 0 console errors.
+
+The cause was two-fold and both are fixed: `V.build()` now deep-clones a level's spec, so a `chmod` or `sed` in one playthrough cannot mutate the level for the next; and files restored from a previous job's home directory are tagged, so a check that reads `~/out` only counts a file written this run (`E.fresh`).
+
+## 1e. Quoting (tokenizer suite)
+
+Four cases in `tests/syntax.js` cover the quote rules: `find . -name "*.txt"` returns every match instead of globbing the pattern, `ls "*.txt"` treats the pattern literally, `echo '2>/dev/null'` prints the text instead of redirecting, and `echo hello > "out file.txt"` writes to a file whose name has a space. **24/24** in the suite.
+
 ## 2. Every job is playable through the UI (automated, headless Chrome)
 
 `node tests/playthrough.js` clears the save, then for each of the 30 jobs: opens the brief, types each solution command into the terminal with real key events, waits for the completion card, answers the decision cards, and presses NEXT.
@@ -88,6 +98,15 @@ An independent review played the live build and found real defects. All of these
 - permission-denied messages now name the file.
 - the ending card states the path taken and offers PLAY AGAIN.
 - the ambient hum was two sines at 54 Hz (inaudible on a phone) beating at 1.7 Hz; it is now 110 Hz + 165 Hz through a 700 Hz lowpass, louder.
+
+## 4c. Second review round
+
+- `cp file ~/out/` when `~/out` does not exist now fails with Not a directory instead of creating a file called "out".
+- the ending card states the path taken as a sentence, not a yes/no box.
+- job 028's outro no longer claims a job count that contradicts the HUD, and job 026's hint no longer describes a permission failure that was fixed.
+- the terminal prompt now sits directly under the last line instead of at the bottom of the screen, and the menu tagline fits one line at 390px.
+- long commands get a short label on the phone chip (the full command is what gets inserted, and it is in the chip's title and aria-label).
+- job 024 is now chips-only: `sha256sum -c manifest.txt` was implemented (real behaviour: OK/FAILED per file, warning on stderr, exit 1), and the chip pipes the FAILED line into `~/out/tampered.txt` without naming the answer.
 
 ## 5. Not verified
 

@@ -210,7 +210,8 @@
     var end = CE.Levels.ending(save);
     var kept = save.choices['22'] === 'keep';
     var witness = save.choices['27'] === 'keep';
-    end.path = 'You kept the dossier: ' + (kept ? 'yes' : 'no') + '.  You kept her contact: ' + (witness ? 'yes' : 'no') + '.';
+    end.path = (kept ? 'You kept a copy of the dossier' : 'You handed the dossier over') + ', and ' +
+      (witness ? 'you kept her contact.' : 'you deleted her contact.');
     UI.ending(end, { credits: save.credits, jobs: Object.keys(save.done).length }, toMenu, function () {
       UI.confirm('RESTART', 'Play the thirty jobs again from job 001? Your credits and choices start over.', 'RESTART', function () {
         var muted = save.muted;

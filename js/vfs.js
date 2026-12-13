@@ -112,7 +112,8 @@
   V.build = function (spec) {
     var root = V.dir(493, 'root:root');
     Object.keys(spec || {}).forEach(function (p) {
-      var node = spec[p];
+      // deep clone: a level's spec must never be mutated by play
+      var node = JSON.parse(JSON.stringify(spec[p]));
       var parts = V.normalize(p).split('/').filter(Boolean);
       if (!parts.length) return;
       var cur = root;

@@ -106,6 +106,31 @@ t('permission denied names the file', () => {
   has(r.err, '/root/secret');
   has(r.err, 'Permission denied');
 });
+t('quoted glob is not expanded (find -name "*.txt")', () => {
+  const c = mkctx();
+  const r = run(c, 'find . -name "*.txt"');
+  const j = strip(r.out.join('\n'));
+  if (j.indexOf('a.txt') < 0 || j.indexOf('b.txt') < 0) throw new Error('quoted pattern was expanded: ' + j);
+});
+t('quoted glob passed to ls is literal', () => {
+  const c = mkctx();
+  const r = run(c, 'ls "*.txt"');
+  if (!r.err.length) throw new Error('expected an error for a literal *.txt');
+  has(r.err, '*.txt');
+});
+t('quoted redirect token is not a redirect', () => {
+  const c = mkctx();
+  const r = run(c, "echo '2>/dev/null'");
+  eq(strip(r.out.join('')), '2>/dev/null');
+  if (CE.VFS.get(c.fs, '/home/zero/dev')) throw new Error('created a file from a quoted redirect');
+});
+t('quoted redirect target keeps its spaces', () => {
+  const c = mkctx();
+  const r = run(c, 'echo hello > "out file.txt"');
+  eq(r.err, []);
+  const n = CE.VFS.get(c.fs, '/home/zero/out file.txt');
+  if (!n || n.c.indexOf('hello') < 0) throw new Error('quoted filename not used');
+});
 t('help hides internals and counts', () => {
   const c = mkctx(); const r = run(c, 'help');
   const all = strip(r.out.join('\n'));
