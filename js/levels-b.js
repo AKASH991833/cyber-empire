@@ -395,14 +395,9 @@
       return {
         title: 'THE LEDGER NEVER LAUNCHED',
         lines: [
-          'Kavya R. published on the 28th. Two companies confirmed the records.',
-          'Vantara called it a rogue contractor and fired R. Malhotra in a press release.',
-          'The ledger index was gone, the signing key was gone, and the only copy of the dossier',
-          'was in a journalist\'s hands.',
-          '',
-          'You are still zero. The relay is dark. Nobody has your name except one person',
-          'who keeps sources, and she has not printed it.',
-          '',
+          'Kavya R. published on the 28th. Two companies confirmed the records. Vantara called it a rogue contractor and fired R. Malhotra in a press release the same afternoon.',
+          'The index was gone, the signing key was gone, and the only copy of the dossier was in a journalist\'s hands.',
+          'You are still zero. The relay is dark. Nobody has your name except one person who keeps sources, and she has not printed it.',
           'Cleanest ending. Also the one with the least money in it.'
         ]
       };
@@ -411,13 +406,8 @@
       return {
         title: 'THE QUIET ONE',
         lines: [
-          'You kept the dossier and said nothing. The ledger went live on the 1st.',
-          'Two million people were scored by a system that no longer had an index,',
-          'so it rebuilt one in a week from the sources it already had. Including yours.',
-          '',
-          'The file is still in ~/out. It is worth more every month, and it is the reason',
-          'you cannot take another job on this relay.',
-          '',
+          'You kept the dossier and said nothing. The ledger went live on the 1st. Two million people were scored by a system that no longer had an index, so it rebuilt one in a week from the sources it already had. Including yours.',
+          'The file is still in ~/out. It is worth more every month, and it is the reason you cannot take another job on this relay.',
           'You won the argument with yourself. You lost the timing.'
         ]
       };
@@ -426,13 +416,8 @@
       return {
         title: 'ONE COPY LEFT',
         lines: [
-          'You did what he asked: the dossier stayed where it was, and the index burned.',
-          'But Kavya R. got one message from an anonymous relay, and she is the kind of',
-          'person who reads attachments twice.',
-          '',
-          'Vantara launched on the 1st. On the 4th, a district court in Mumbai asked them',
-          'what the ledger scored, and for whom.',
-          '',
+          'You did what he asked: the dossier stayed where it was, and the index burned. But Kavya R. got one message from an anonymous relay, and she is the kind of person who reads attachments twice.',
+          'Vantara launched on the 1st. On the 4th, a district court in Mumbai asked them what the ledger scored, and for whom.',
           'You are not in the story. You are the reason it exists.'
         ]
       };
@@ -440,12 +425,8 @@
     return {
       title: 'THE SOURCE',
       lines: [
-        'Everything he asked for, done. The ledger launched on the 1st with your handle',
-        'attached as the source of every record it holds.',
-        '',
-        'Nine months later, when the first case was filed, the name in the appendix',
-        'was not Malhotra. It was yours.',
-        '',
+        'Everything he asked for, done. The ledger launched on the 1st with your handle attached as the source of every record it holds.',
+        'Nine months later, when the first case was filed, the name in the appendix was not Malhotra. It was yours.',
         'You were the job.'
       ]
     };

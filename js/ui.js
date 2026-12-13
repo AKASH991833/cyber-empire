@@ -238,7 +238,7 @@
     var o = U.overlay(
       '<div class="card"><div class="from"><span>END OF THE RELAY</span><span class="sig">30 / 30</span></div>' +
       '<h2 class="end-title">' + U.esc(end.title) + '</h2>' +
-      '<div class="end-body">' + U.esc(end.lines.join('\n')) + '</div>' +
+      '<div class="end-body">' + end.lines.map(function (l) { return '<p>' + U.esc(l) + '</p>'; }).join('') + '</div>' +
       '<p class="pay">' + stats.credits + ' CR earned &nbsp; <span class="dim">' + stats.jobs + ' jobs closed</span></p>' +
       '<div class="actions"><button class="btn primary" id="c-menu">BACK TO MENU</button></div></div>');
     o.querySelector('#c-menu').addEventListener('click', function () { U.close(); onMenu && onMenu(); });

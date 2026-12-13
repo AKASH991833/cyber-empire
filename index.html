@@ -195,7 +195,9 @@ body::after {
 .choice-opt .note { display: block; color: var(--dim); font-size: 11.5px; margin-top: 6px; }
 .hint-line { color: var(--amber); }
 .end-title { font-size: 19px; letter-spacing: 0.12em; color: var(--accent); margin: 0 0 14px; line-height: 1.4; }
-.end-body { font-size: 13.5px; line-height: 1.7; color: #c9d7e1; white-space: pre-wrap; }
+.end-body { font-size: 13.5px; line-height: 1.7; color: #c9d7e1; }
+.end-body p { margin: 0 0 12px; }
+.end-body p:last-child { color: var(--amber); }
 
 @media (max-width: 720px) {
   #terminal { font-size: 12.5px; }
@@ -2546,14 +2548,9 @@ body::after {
       return {
         title: 'THE LEDGER NEVER LAUNCHED',
         lines: [
-          'Kavya R. published on the 28th. Two companies confirmed the records.',
-          'Vantara called it a rogue contractor and fired R. Malhotra in a press release.',
-          'The ledger index was gone, the signing key was gone, and the only copy of the dossier',
-          'was in a journalist\'s hands.',
-          '',
-          'You are still zero. The relay is dark. Nobody has your name except one person',
-          'who keeps sources, and she has not printed it.',
-          '',
+          'Kavya R. published on the 28th. Two companies confirmed the records. Vantara called it a rogue contractor and fired R. Malhotra in a press release the same afternoon.',
+          'The index was gone, the signing key was gone, and the only copy of the dossier was in a journalist\'s hands.',
+          'You are still zero. The relay is dark. Nobody has your name except one person who keeps sources, and she has not printed it.',
           'Cleanest ending. Also the one with the least money in it.'
         ]
       };
@@ -2562,13 +2559,8 @@ body::after {
       return {
         title: 'THE QUIET ONE',
         lines: [
-          'You kept the dossier and said nothing. The ledger went live on the 1st.',
-          'Two million people were scored by a system that no longer had an index,',
-          'so it rebuilt one in a week from the sources it already had. Including yours.',
-          '',
-          'The file is still in ~/out. It is worth more every month, and it is the reason',
-          'you cannot take another job on this relay.',
-          '',
+          'You kept the dossier and said nothing. The ledger went live on the 1st. Two million people were scored by a system that no longer had an index, so it rebuilt one in a week from the sources it already had. Including yours.',
+          'The file is still in ~/out. It is worth more every month, and it is the reason you cannot take another job on this relay.',
           'You won the argument with yourself. You lost the timing.'
         ]
       };
@@ -2577,13 +2569,8 @@ body::after {
       return {
         title: 'ONE COPY LEFT',
         lines: [
-          'You did what he asked: the dossier stayed where it was, and the index burned.',
-          'But Kavya R. got one message from an anonymous relay, and she is the kind of',
-          'person who reads attachments twice.',
-          '',
-          'Vantara launched on the 1st. On the 4th, a district court in Mumbai asked them',
-          'what the ledger scored, and for whom.',
-          '',
+          'You did what he asked: the dossier stayed where it was, and the index burned. But Kavya R. got one message from an anonymous relay, and she is the kind of person who reads attachments twice.',
+          'Vantara launched on the 1st. On the 4th, a district court in Mumbai asked them what the ledger scored, and for whom.',
           'You are not in the story. You are the reason it exists.'
         ]
       };
@@ -2591,12 +2578,8 @@ body::after {
     return {
       title: 'THE SOURCE',
       lines: [
-        'Everything he asked for, done. The ledger launched on the 1st with your handle',
-        'attached as the source of every record it holds.',
-        '',
-        'Nine months later, when the first case was filed, the name in the appendix',
-        'was not Malhotra. It was yours.',
-        '',
+        'Everything he asked for, done. The ledger launched on the 1st with your handle attached as the source of every record it holds.',
+        'Nine months later, when the first case was filed, the name in the appendix was not Malhotra. It was yours.',
         'You were the job.'
       ]
     };
@@ -2988,7 +2971,7 @@ body::after {
     var o = U.overlay(
       '<div class="card"><div class="from"><span>END OF THE RELAY</span><span class="sig">30 / 30</span></div>' +
       '<h2 class="end-title">' + U.esc(end.title) + '</h2>' +
-      '<div class="end-body">' + U.esc(end.lines.join('\n')) + '</div>' +
+      '<div class="end-body">' + end.lines.map(function (l) { return '<p>' + U.esc(l) + '</p>'; }).join('') + '</div>' +
       '<p class="pay">' + stats.credits + ' CR earned &nbsp; <span class="dim">' + stats.jobs + ' jobs closed</span></p>' +
       '<div class="actions"><button class="btn primary" id="c-menu">BACK TO MENU</button></div></div>');
     o.querySelector('#c-menu').addEventListener('click', function () { U.close(); onMenu && onMenu(); });
