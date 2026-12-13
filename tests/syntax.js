@@ -145,6 +145,34 @@ t('mv into a directory that does not exist fails', () => {
   has(r.err, 'Not a directory');
   if (CE.VFS.get(c.fs, '/home/zero/nope')) throw new Error('created a file called nope');
 });
+t('cp a file onto an existing file overwrites it', () => {
+  const c = mkctx();
+  const r = run(c, 'cp a.txt b.txt');
+  eq(r.err, []);
+  eq(r.code, 0);
+  const n = CE.VFS.get(c.fs, '/home/zero/b.txt');
+  if (!n || n.c.indexOf('alpha') < 0) throw new Error('b.txt was not overwritten: ' + (n && n.c));
+});
+t('cp -r a directory onto a file fails', () => {
+  const c = mkctx();
+  const r = run(c, 'cp -r sub a.txt');
+  if (r.code === 0) throw new Error('exited 0');
+  has(r.err, 'cannot overwrite non-directory');
+});
+t('mv a file onto an existing file overwrites it', () => {
+  const c = mkctx();
+  const r = run(c, 'mv a.txt b.txt');
+  eq(r.err, []);
+  if (CE.VFS.get(c.fs, '/home/zero/a.txt')) throw new Error('source still there');
+  const n = CE.VFS.get(c.fs, '/home/zero/b.txt');
+  if (!n || n.c.indexOf('alpha') < 0) throw new Error('b.txt was not replaced');
+});
+t('mv a directory onto a file fails', () => {
+  const c = mkctx();
+  const r = run(c, 'mv sub a.txt');
+  if (r.code === 0) throw new Error('exited 0');
+  has(r.err, 'cannot overwrite non-directory');
+});
 t('help hides internals and counts', () => {
   const c = mkctx(); const r = run(c, 'help');
   const all = strip(r.out.join('\n'));

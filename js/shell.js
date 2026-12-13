@@ -497,7 +497,7 @@
         errs.push('cp: cannot create regular file \'' + dest + '\': Not a directory'); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
-      if (destNode && destNode.t !== 'd') { errs.push('cp: cannot overwrite non-directory \'' + dest + '\' with directory \'' + a + '\''); return; }
+      if (node.t === 'd' && destNode && destNode.t !== 'd') { errs.push('cp: cannot overwrite non-directory \'' + dest + '\' with directory \'' + a + '\''); return; }
       var parent = V.get(ctx.fs, V.dirname(target));
       if (!parent || !V.can(parent, ctx.user, 'w')) { errs.push('cp: cannot create \'' + target + '\': Permission denied'); return; }
       var copy = JSON.parse(JSON.stringify(node));
@@ -524,6 +524,9 @@
       if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
       if (!destNode && /\/$/.test(destArg)) {
         errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Not a directory'); return;
+      }
+      if (node.t === 'd' && destNode && destNode.t !== 'd') {
+        errs.push('mv: cannot overwrite non-directory \'' + dest + '\' with directory \'' + a + '\''); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
       var tparent = V.get(ctx.fs, V.dirname(target));

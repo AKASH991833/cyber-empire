@@ -104,6 +104,7 @@ An independent review played the live build and found real defects. All of these
 ## 4c. Second review round
 
 - `cp file ~/out/` and `mv file ~/out/` when `~/out` does not exist now fail with Not a directory and exit 1, instead of creating a regular file called "out" (the destination was being tested after it had been popped off the argument list).
+- a file copied onto an existing file overwrites it, as a real `cp` does; only a directory copied onto a file is refused. Four cases in the syntax suite cover both commands, both directions.
 - the ending card states the path taken as a sentence, not a yes/no box.
 - job 028's outro no longer claims a job count that contradicts the HUD, and job 026's hint no longer describes a permission failure that was fixed.
 - the terminal prompt now sits directly under the last line instead of at the bottom of the screen, and the menu tagline fits one line at 390px.
