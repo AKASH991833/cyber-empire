@@ -482,6 +482,7 @@
   C.cp = function (ctx, argv) {
     var p = S.parseFlags(argv);
     if (p.a.length < 2) return bad('cp: missing destination file operand');
+    var destArg = p.a[p.a.length - 1];
     var dest = abs(ctx, p.a.pop());
     var destNode = V.get(ctx.fs, dest);
     var self = this;
@@ -492,7 +493,7 @@
       if (!node) { errs.push('cp: cannot stat \'' + a + '\': No such file or directory'); return; }
       if (node.t === 'd' && !(p.f.r || p.f.R)) { errs.push('cp: -r not specified; omitting directory \'' + a + '\''); return; }
       if (!V.can(node, ctx.user, 'r')) { errs.push('cp: cannot open \'' + a + '\' for reading: Permission denied'); return; }
-      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+      if (!destNode && /\/$/.test(destArg)) {
         errs.push('cp: cannot create regular file \'' + dest + '\': Not a directory'); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
@@ -510,6 +511,7 @@
   C.mv = function (ctx, argv) {
     var p = S.parseFlags(argv);
     if (p.a.length < 2) return bad('mv: missing destination file operand');
+    var destArg = p.a[p.a.length - 1];
     var dest = abs(ctx, p.a.pop());
     var destNode = V.get(ctx.fs, dest);
     var errs = [];
@@ -520,7 +522,7 @@
       if (node.lock) { errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Device or resource busy'); return; }
       var parent = V.get(ctx.fs, V.dirname(src));
       if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
-      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+      if (!destNode && /\/$/.test(destArg)) {
         errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Not a directory'); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;

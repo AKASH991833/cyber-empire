@@ -1,55 +1,57 @@
-/* Replays completed jobs in the same page session: none of them may start
-   already complete, and their files must be back to their starting state. */
-const puppeteer = require('puppeteer-core');
-const path = require('path');
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-const TARGETS = [5, 10, 11, 13, 14, 16, 19, 23, 24];
+/* Replay safety, derived from every job rather than a hand-written list.
 
-(async () => {
-  const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.setViewport({ width: 1280, height: 760 });
-  await page.goto('file://' + path.resolve(__dirname, '../index.html'), { waitUntil: 'load' });
-  await page.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
-  await page.evaluate(() => localStorage.setItem('cyber-empire-save-v1', JSON.stringify({ v: 1, maxLevel: 30, credits: 0, done: {}, choices: {}, muted: true, started: true })));
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+   A player can finish every job and then reopen any of them. So: run every
+   job's own solution, collect every file those runs leave in ~ (the home
+   directory persists between jobs), then start each job with that home already
+   populated and assert it does NOT judge itself complete before a single
+   command is typed. Any job whose check can be satisfied by leftover state
+   fails here, whatever path it reads. */
+global.window = global;
+global.btoa = (s) => Buffer.from(s, 'binary').toString('base64');
+global.atob = (s) => Buffer.from(s, 'base64').toString('binary');
+require('../js/vfs.js'); require('../js/shell.js'); require('../js/engine.js');
+require('../js/levels-a.js'); require('../js/levels-b.js');
 
-  const levels = await page.evaluate(() => CE.Levels.list.map(l => ({ id: l.id, solution: l.solution })));
-  const type = async (t) => { await page.click('#terminal'); await page.keyboard.type(t, { delay: 2 }); await page.keyboard.press('Enter'); await sleep(90); };
-  const openJob = async (id) => {
-    await page.click('[data-id="' + id + '"]');
-    await page.waitForSelector('#overlay .card', { timeout: 6000 });
-    await page.click('#c-ok');
-    await sleep(150);
-  };
-  let fails = 0;
+const CE_ = global.CE, E = CE_.Engine, V = CE_.VFS;
+const levels = CE_.Levels.list;
+let fails = 0;
 
-  for (const id of TARGETS) {
-    const lv = levels.find(l => l.id === id);
-    await openJob(id);
-    for (const c of lv.solution) await type(c);
-    await page.waitForSelector('#overlay .card', { timeout: 6000 });
-    const closed = /JOB CLOSED/.test(await page.$eval('#overlay', e => e.innerText));
-    await page.click('#c-menu');
-    await sleep(300);
-    await openJob(id);
-    await type('ls');
-    await sleep(300);
-    const overlayOpen = await page.$eval('#overlay', e => !e.classList.contains('hidden'));
-    const objectiveDone = await page.$eval('#objective', e => e.classList.contains('done'));
-    const ok = closed && !overlayOpen && !objectiveDone;
-    if (!ok) fails++;
-    console.log((ok ? 'PASS ' : 'FAIL ') + String(id).padStart(2) + '  closed first time: ' + closed +
-      '  complete on replay: ' + (overlayOpen || objectiveDone));
-    // back to the menu for the next one
-    await page.click('#btn-menu');
-    await sleep(300);
-  }
-  console.log('\n' + (TARGETS.length - fails) + '/' + TARGETS.length + ' replays start clean, errors ' + errors.length);
-  await browser.close();
-  process.exit(fails || errors.length ? 1 : 0);
-})().catch(e => { console.error('FAIL', e.message); process.exit(1); });
+/* 1. Everything a completed playthrough leaves behind in the home directory. */
+const merged = { t: 'd', mode: 493, owner: 'zero:zero', kids: {} };
+function mergeInto(dest, src) {
+  Object.keys(src.kids || {}).forEach((k) => {
+    if (!dest.kids[k]) { dest.kids[k] = JSON.parse(JSON.stringify(src.kids[k])); return; }
+    if (dest.kids[k].t === 'd' && src.kids[k].t === 'd') mergeInto(dest.kids[k], src.kids[k]);
+  });
+}
+levels.forEach((lv) => {
+  const ctx = E.makeCtx(lv);
+  (lv.solution || []).forEach((line) => E.feed(ctx, line));
+  const home = E.snapshotHome(ctx);
+  if (home) mergeInto(merged, home);
+});
+const left = [];
+(function count(n, prefix) {
+  Object.keys(n.kids || {}).forEach((k) => {
+    const p = prefix + '/' + k;
+    if (n.kids[k].t === 'f') left.push(p);
+    else count(n.kids[k], p);
+  });
+})(merged, '/home/zero');
+
+/* 2. Each job, started with all of that already there. */
+levels.forEach((lv) => {
+  const ctx = E.makeCtx(lv);
+  E.restoreHome(ctx, JSON.parse(JSON.stringify(merged)));
+  const before = E.judge(ctx);
+  E.feed(ctx, 'ls');
+  const after = E.judge(ctx);
+  const ok = !before && !after;
+  if (!ok) fails++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + String(lv.id).padStart(2) + ' ' + lv.title.padEnd(22) +
+    ' complete on open: ' + (before ? 'yes' : 'no') + (after ? ', after ls: yes' : ''));
+});
+
+console.log('\n' + levels.length + ' jobs checked against ' + left.length + ' leftover files');
+console.log((levels.length - fails) + '/' + levels.length + ' jobs start clean');
+process.exit(fails ? 1 : 0);

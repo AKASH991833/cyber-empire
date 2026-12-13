@@ -131,6 +131,20 @@ t('quoted redirect target keeps its spaces', () => {
   const n = CE.VFS.get(c.fs, '/home/zero/out file.txt');
   if (!n || n.c.indexOf('hello') < 0) throw new Error('quoted filename not used');
 });
+t('cp into a directory that does not exist fails', () => {
+  const c = mkctx();
+  const r = run(c, 'cp a.txt ~/nope/');
+  if (r.code === 0) throw new Error('exited 0');
+  has(r.err, 'Not a directory');
+  if (CE.VFS.get(c.fs, '/home/zero/nope')) throw new Error('created a file called nope');
+});
+t('mv into a directory that does not exist fails', () => {
+  const c = mkctx();
+  const r = run(c, 'mv a.txt ~/nope/');
+  if (r.code === 0) throw new Error('exited 0');
+  has(r.err, 'Not a directory');
+  if (CE.VFS.get(c.fs, '/home/zero/nope')) throw new Error('created a file called nope');
+});
 t('help hides internals and counts', () => {
   const c = mkctx(); const r = run(c, 'help');
   const all = strip(r.out.join('\n'));

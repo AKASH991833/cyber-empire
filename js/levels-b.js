@@ -56,7 +56,7 @@
     procs: BASE_PROCS,
     solution: ['ls -l /srv/www', 'cp /srv/releases/2029-11-04/config.yml /home/zero/out/config.yml'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/config.yml') || '';
+      var t = E.freshText(ctx, '/home/zero/out/config.yml') || '';
       return t.indexOf('max_conns: 900') >= 0 && t.indexOf('2029-11-04') >= 0;
     },
     outro: 'Pointing at a release from five weeks ago. That is how their "mystery bug" happens every month.'
@@ -83,7 +83,7 @@
     procs: BASE_PROCS,
     solution: ['curl http://api.internal:8080/v1/keys', 'curl -o /home/zero/out/keys.json http://api.internal:8080/v1/keys', 'cat /home/zero/out/keys.json'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/keys.json') || '';
+      var t = E.freshText(ctx, '/home/zero/out/keys.json') || '';
       return t.indexOf('sk_adm_2f88b1c0') >= 0;
     },
     outro: 'A write-scoped key on an unauthenticated endpoint. I could not have built a better example myself.'

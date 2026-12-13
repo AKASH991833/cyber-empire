@@ -27,7 +27,9 @@ Result: **30/30**. Job 24 is the one exception the game tells you about: the bar
 
 ## 1d. Replay is clean (the bug a full playthrough cannot see)
 
-`node tests/replay.js` plays a job, goes back to the level select, opens the same job again in the same page session, and asserts it is not already complete. Nine jobs that had the defect - 5, 10, 11, 13, 14, 16, 19, 23, 24 - all pass: **9/9**, 0 console errors.
+`node tests/replay.js` derives its cases instead of listing them. It runs every job's own solution, merges every file those runs leave in the home directory (16 files), then starts each of the 30 jobs with that home already populated and asserts the job does not judge itself complete before a single command is typed. **30/30 jobs start clean.** Removing the guard from a single job makes it fail, so the test is not vacuous.
+
+`node tests/replay-ui.js` does the same through the real page for six jobs (5, 17, 18, 23, 24, 11): finish, back to the level select, reopen, type `ls`. **6/6**, 0 console errors.
 
 The cause was two-fold and both are fixed: `V.build()` now deep-clones a level's spec, so a `chmod` or `sed` in one playthrough cannot mutate the level for the next; and files restored from a previous job's home directory are tagged, so a check that reads `~/out` only counts a file written this run (`E.fresh`).
 
@@ -101,7 +103,7 @@ An independent review played the live build and found real defects. All of these
 
 ## 4c. Second review round
 
-- `cp file ~/out/` when `~/out` does not exist now fails with Not a directory instead of creating a file called "out".
+- `cp file ~/out/` and `mv file ~/out/` when `~/out` does not exist now fail with Not a directory and exit 1, instead of creating a regular file called "out" (the destination was being tested after it had been popped off the argument list).
 - the ending card states the path taken as a sentence, not a yes/no box.
 - job 028's outro no longer claims a job count that contradicts the HUD, and job 026's hint no longer describes a permission failure that was fixed.
 - the terminal prompt now sits directly under the last line instead of at the bottom of the screen, and the menu tagline fits one line at 390px.

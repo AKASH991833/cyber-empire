@@ -62,7 +62,8 @@ It inlines `css/style.css` and the eight modules in `js/` into `template.html`. 
 node tests/solve.js        # runs every job's intended solution through the real shell
 node tests/chips.js        # solves every job using only the chips a phone shows
 node tests/syntax.js       # 20 checks on operators, redirection, globs, exit codes
-node tests/replay.js       # replays completed jobs and asserts none start complete
+node tests/replay.js       # every job must start clean with a fully populated home
+node tests/replay-ui.js    # the same check through the real page
 node tests/playthrough.js  # plays all 30 jobs through the UI in headless Chrome
 node tests/phone.js        # plays all 30 jobs on a 390x844 touch viewport, chips only
 node tests/browser.js      # boots, plays job 1, checks both layouts

@@ -942,6 +942,7 @@ body::after {
   C.cp = function (ctx, argv) {
     var p = S.parseFlags(argv);
     if (p.a.length < 2) return bad('cp: missing destination file operand');
+    var destArg = p.a[p.a.length - 1];
     var dest = abs(ctx, p.a.pop());
     var destNode = V.get(ctx.fs, dest);
     var self = this;
@@ -952,7 +953,7 @@ body::after {
       if (!node) { errs.push('cp: cannot stat \'' + a + '\': No such file or directory'); return; }
       if (node.t === 'd' && !(p.f.r || p.f.R)) { errs.push('cp: -r not specified; omitting directory \'' + a + '\''); return; }
       if (!V.can(node, ctx.user, 'r')) { errs.push('cp: cannot open \'' + a + '\' for reading: Permission denied'); return; }
-      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+      if (!destNode && /\/$/.test(destArg)) {
         errs.push('cp: cannot create regular file \'' + dest + '\': Not a directory'); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
@@ -970,6 +971,7 @@ body::after {
   C.mv = function (ctx, argv) {
     var p = S.parseFlags(argv);
     if (p.a.length < 2) return bad('mv: missing destination file operand');
+    var destArg = p.a[p.a.length - 1];
     var dest = abs(ctx, p.a.pop());
     var destNode = V.get(ctx.fs, dest);
     var errs = [];
@@ -980,7 +982,7 @@ body::after {
       if (node.lock) { errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Device or resource busy'); return; }
       var parent = V.get(ctx.fs, V.dirname(src));
       if (!V.can(parent, ctx.user, 'w')) { errs.push('mv: cannot move \'' + a + '\': Permission denied'); return; }
-      if (!destNode && /\/$/.test(p.a[p.a.length - 1] || '')) {
+      if (!destNode && /\/$/.test(destArg)) {
         errs.push('mv: cannot move \'' + a + '\' to \'' + dest + '\': Not a directory'); return;
       }
       var target = destNode && destNode.t === 'd' ? V.normalize(dest + '/' + V.basename(src)) : dest;
@@ -2435,7 +2437,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['ls -l /srv/www', 'cp /srv/releases/2029-11-04/config.yml /home/zero/out/config.yml'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/config.yml') || '';
+      var t = E.freshText(ctx, '/home/zero/out/config.yml') || '';
       return t.indexOf('max_conns: 900') >= 0 && t.indexOf('2029-11-04') >= 0;
     },
     outro: 'Pointing at a release from five weeks ago. That is how their "mystery bug" happens every month.'
@@ -2462,7 +2464,7 @@ body::after {
     procs: BASE_PROCS,
     solution: ['curl http://api.internal:8080/v1/keys', 'curl -o /home/zero/out/keys.json http://api.internal:8080/v1/keys', 'cat /home/zero/out/keys.json'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/keys.json') || '';
+      var t = E.freshText(ctx, '/home/zero/out/keys.json') || '';
       return t.indexOf('sk_adm_2f88b1c0') >= 0;
     },
     outro: 'A write-scoped key on an unauthenticated endpoint. I could not have built a better example myself.'
