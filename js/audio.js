@@ -20,21 +20,21 @@
     if (!c || A.ready) return;
     A.ready = true;
     var osc = c.createOscillator(), osc2 = c.createOscillator(), g = c.createGain(), filt = c.createBiquadFilter();
-    osc.type = 'sine'; osc.frequency.value = 54;
-    osc2.type = 'sine'; osc2.frequency.value = 55.7;
-    filt.type = 'lowpass'; filt.frequency.value = 220;
+    osc.type = 'triangle'; osc.frequency.value = 110;
+    osc2.type = 'sine'; osc2.frequency.value = 165;
+    filt.type = 'lowpass'; filt.frequency.value = 700;
     g.gain.value = 0.0;
     osc.connect(filt); osc2.connect(filt); filt.connect(g); g.connect(c.destination);
     osc.start(); osc2.start();
     A.hum = { osc: osc, osc2: osc2 };
     A.humGain = g;
-    if (!A.muted) g.gain.setTargetAtTime(0.035, c.currentTime, 1.2);
+    if (!A.muted) g.gain.setTargetAtTime(0.055, c.currentTime, 1.2);
   };
 
   A.setMuted = function (m) {
     A.muted = !!m;
     var c = ac();
-    if (c && A.humGain) A.humGain.gain.setTargetAtTime(A.muted ? 0 : 0.035, c.currentTime, 0.15);
+    if (c && A.humGain) A.humGain.gain.setTargetAtTime(A.muted ? 0 : 0.055, c.currentTime, 0.15);
   };
 
   function tone(freq, dur, type, vol, slideTo) {
@@ -69,8 +69,8 @@
     src.start();
   }
 
-  A.key = function () { noise(0.03, 0.035, 2600 + Math.random() * 900); };
-  A.enter = function () { tone(520, 0.05, 'square', 0.03); };
+  A.key = function () { noise(0.03, 0.055, 2600 + Math.random() * 900); };
+  A.enter = function () { tone(520, 0.05, 'square', 0.045); };
   A.type = function () { tone(880, 0.02, 'sine', 0.012); };
   A.error = function () { tone(150, 0.18, 'sawtooth', 0.05, 90); };
   A.denied = function () { tone(220, 0.09, 'square', 0.04, 180); };

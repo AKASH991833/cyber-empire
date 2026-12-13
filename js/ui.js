@@ -101,7 +101,9 @@
     bar.appendChild(scroll);
     var keys = document.createElement('div');
     keys.className = 'chips-keys';
-    [['Tab', 'tab'], ['\u2191', 'up'], ['\u2193', 'down'], ['RUN', 'run']].forEach(function (pair) {
+    var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    var keyList = touch ? [['RUN', 'run']] : [['Tab', 'tab'], ['\u2191', 'up'], ['\u2193', 'down'], ['RUN', 'run']];
+    keyList.forEach(function (pair) {
       var b = document.createElement('button');
       b.className = 'chip key' + (pair[1] === 'run' ? ' run' : '');
       b.textContent = pair[0];
@@ -109,6 +111,17 @@
       keys.appendChild(b);
     });
     bar.appendChild(keys);
+  };
+
+  /* A chip that appears only after the player has earned it (a password they read). */
+  U.addChip = function (text, handler) {
+    var scroll = document.querySelector('#keybar .chips-scroll');
+    if (!scroll) return;
+    var b = document.createElement('button');
+    b.className = 'chip earned';
+    b.textContent = text;
+    b.addEventListener('click', function (e) { e.preventDefault(); handler(text); });
+    scroll.appendChild(b);
   };
 
   /* ---------------- boot ---------------- */
@@ -207,12 +220,12 @@
     o.querySelector('#c-ok').addEventListener('click', function () { U.close(); onClose && onClose(); });
   };
 
-  U.complete = function (level, total, onNext, onMenu) {
+  U.complete = function (level, total, onNext, onMenu, outro) {
     var o = U.overlay(
       '<div class="card"><div class="from"><span>JOB CLOSED</span><span class="sig">' + level.code + '</span></div>' +
       '<h2>' + U.esc(level.title).toUpperCase() + '</h2>' +
       '<div class="sub">payment released from escrow</div>' +
-      '<div class="body">' + U.esc(level.outro || 'Job closed.') + '</div>' +
+      '<div class="body">' + U.esc(outro || level.outro || 'Job closed.') + '</div>' +
       '<p class="pay">+' + (level.reward || 0) + ' CR &nbsp; <span class="dim">balance ' + total + ' CR</span></p>' +
       '<div class="actions"><button class="btn primary" id="c-next">NEXT JOB</button>' +
       '<button class="btn ghost" id="c-menu">MENU</button></div></div>');
@@ -234,14 +247,17 @@
     });
   };
 
-  U.ending = function (end, stats, onMenu) {
+  U.ending = function (end, stats, onMenu, onRestart) {
     var o = U.overlay(
       '<div class="card"><div class="from"><span>END OF THE RELAY</span><span class="sig">30 / 30</span></div>' +
       '<h2 class="end-title">' + U.esc(end.title) + '</h2>' +
+      (end.path ? '<div class="end-path">' + U.esc(end.path) + '</div>' : '') +
       '<div class="end-body">' + end.lines.map(function (l) { return '<p>' + U.esc(l) + '</p>'; }).join('') + '</div>' +
       '<p class="pay">' + stats.credits + ' CR earned &nbsp; <span class="dim">' + stats.jobs + ' jobs closed</span></p>' +
-      '<div class="actions"><button class="btn primary" id="c-menu">BACK TO MENU</button></div></div>');
+      '<div class="actions"><button class="btn primary" id="c-menu">BACK TO MENU</button>' +
+      '<button class="btn ghost" id="c-again">PLAY AGAIN</button></div></div>');
     o.querySelector('#c-menu').addEventListener('click', function () { U.close(); onMenu && onMenu(); });
+    o.querySelector('#c-again').addEventListener('click', function () { U.close(); onRestart && onRestart(); });
   };
 
   U.confirm = function (title, body, yes, onYes) {

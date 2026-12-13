@@ -1,0 +1,26 @@
+const puppeteer = require('puppeteer-core');
+const path = require('path');
+(async () => {
+  const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+  const p = await b.newPage();
+  p.on('pageerror', e => console.log('PAGEERROR', e.message));
+  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.goto('file://' + path.resolve(__dirname, '../index.html'), { waitUntil: 'load' });
+  await p.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  const done = {}; for (let i = 1; i <= 8; i++) done[i] = 1;
+  await p.evaluate((s) => localStorage.setItem('cyber-empire-save-v1', JSON.stringify(s)), { v: 1, maxLevel: 9, credits: 900, done, choices: {}, muted: true, started: true });
+  await p.reload({ waitUntil: 'load' });
+  await p.waitForSelector('#screen-menu:not(.hidden)', { timeout: 20000 });
+  await p.tap('#m-continue');
+  await p.waitForSelector('#overlay .card');
+  await p.tap('#c-ok');
+  const chipTexts = async () => p.$$eval('.chips-scroll .chip', els => els.map(e => e.textContent));
+  console.log('chips at start', await chipTexts());
+  const run = async () => { await p.evaluate(() => { const r=[...document.querySelectorAll('.chips-keys .chip')].find(c=>c.textContent==='RUN'); r&&r.click(); }); await new Promise(r=>setTimeout(r,150)); };
+  const tapChip = async (i) => { await p.evaluate((idx)=>{ const c=document.querySelectorAll('.chips-scroll .chip'); c[idx]&&c[idx].click(); }, i); await new Promise(r=>setTimeout(r,60)); };
+  await tapChip(0); await run(); console.log('after ls:', await chipTexts());
+  await tapChip(1); await run(); console.log('after cat pass:', await chipTexts());
+  await tapChip(2); await run(); console.log('after ssh:', await chipTexts());
+  console.log('scroll:', (await p.$eval('#scrollback', e => e.innerText)).slice(-400));
+  await b.close();
+})();

@@ -37,6 +37,8 @@
       history: [],
       sessions: [],
       rootPass: level.rootPass || 'mumbai2031',
+      lastCode: 0,
+      oldpwd: null,
       pending: null,
       started: Date.now()
     };
@@ -93,6 +95,27 @@
     var cwd = ctx.cwd;
     if (home && cwd.indexOf(home) === 0) cwd = '~' + cwd.slice(home.length);
     return who + '@' + host + ':' + (cwd || '/') + (who === 'root' ? '#' : '$');
+  };
+
+  /* The operator's home directory survives between jobs: files you make or
+     copy in one job are still there in the next. Level files always win. */
+  E.snapshotHome = function (ctx, user) {
+    var homePath = '/' + 'home/' + ((user || 'zero'));
+    var node = V.get(ctx.fs, homePath, false);
+    return node && node.t === 'd' ? JSON.parse(JSON.stringify(node)) : null;
+  };
+
+  E.restoreHome = function (ctx, saved) {
+    if (!saved) return;
+    var target = V.get(ctx.fs, '/home/zero', false);
+    if (!target || target.t !== 'd') return;
+    (function merge(dest, src) {
+      Object.keys(src.kids || {}).forEach(function (name) {
+        var from = src.kids[name];
+        if (!dest.kids[name]) { dest.kids[name] = from; return; }
+        if (from.t === 'd' && dest.kids[name].t === 'd') merge(dest.kids[name], from);
+      });
+    })(target, saved);
   };
 
   /* Helper used by level checks. */

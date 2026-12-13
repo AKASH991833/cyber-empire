@@ -17,7 +17,8 @@
     brief: 'Their security team says nobody has ever logged in as kiran. I say the old logs disagree, and the old logs are compressed.\n\nFind the failed login for kiran in /var/log/old and write its timestamp to ~/out/time.txt, exactly as it appears at the start of the line.',
     goal: 'Write the kiran failed-login timestamp (YYYY-MM-DD HH:MM:SS) to ~/out/time.txt.',
     hints: ['zcat reads a .gz file without unpacking it.', 'grep kiran on the output finds the line.', 'The timestamp is the first two fields of the line.'],
-    bar: ['ls -l /var/log/old', 'zcat /var/log/old/app.log.2.gz', 'zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > ~/out/time.txt'],
+    bar: ['ls -l /var/log/old', 'zcat /var/log/old/app.log.2.gz | grep kiran', 'zcat /var/log/old/app.log.2.gz | grep kiran > ~/out/time.txt', 'cat ~/out/time.txt'],
+    phoneTyped: 'echo "2029-10-29 02:14:07" > ~/out/time.txt',
     spec: {
       '/home/zero': HOME(),
       '/home/zero/out': D(493, 'zero:zero'),
@@ -29,8 +30,8 @@
     procs: BASE_PROCS,
     solution: ['zcat /var/log/old/app.log.2.gz | grep kiran', 'echo "2029-10-29 02:14:07" > /home/zero/out/time.txt'],
     check: function (ctx) {
-      var t = (E.text(ctx, '/home/zero/out/time.txt') || '').trim();
-      return t === '2029-10-29 02:14:07';
+      var t = E.text(ctx, '/home/zero/out/time.txt') || '';
+      return t.indexOf('2029-10-29 02:14:07') >= 0;
     },
     outro: 'Three failed logins from a blocked address, two days after they say the account did not exist. Somebody is lying.'
   });
@@ -176,7 +177,7 @@
         'Programme: THE LEDGER - consolidated risk scoring for 2.1 million people',
         'Purpose of contract work: acquire competitor and client data without a paper trail',
         '',
-        'Relay operator (you): zero, 14 jobs, 9,140 credits paid',
+        'Relay operator (you): zero, paid on time, every job closed',
         'Escrow account: VNT-OPS-0091',
         '',
         'Note from R.M. to the desk: "The operator does not need to know the buyer.',
@@ -191,19 +192,19 @@
     choice: {
       prompt: 'The dossier says the man paying you runs the programme you have been feeding. What do you do with it?',
       options: [
-        { id: 'keep', label: 'Copy it. Keep proof.', note: 'You keep a copy in ~/out. WIRE will not know unless you use it.' },
+        { id: 'keep', label: 'Copy it. Keep proof.', note: 'The copy goes into ~/out and stays there. WIRE will not know unless you use it.' },
         { id: 'hand', label: 'Leave it. Take the money.', note: 'You walk away clean and keep working for him.' }
       ]
     },
-    outro: 'Nine thousand credits. Fourteen jobs. Every one of them fed that list.'
+    outro: 'Every job you closed fed that list. Including the ones you thought were small.'
   });
 
   level({
     id: 23, code: 'JOB 023', title: 'Root Of It', reward: 1200,
     brief: 'New contract, bigger money, same client. He wants the ledger key off the relay, and it is under /root where you cannot reach it.\n\nTake a full root session and copy /root/.local/ledger.enc into ~/out. Then get out of the root session.',
-    goal: 'Copy /root/.local/ledger.enc into ~/out.',
-    hints: ['sudo -i opens a root session. The prompt changes to #.', 'Inside it, /root is yours.', 'exit leaves the root session.'],
-    bar: ['sudo -i', 'ls /root/.local', 'cp /root/.local/ledger.enc ~/out/', 'exit'],
+    goal: 'Copy /root/.local/ledger.enc into /home/zero/out/.',
+    hints: ['sudo -i opens a root session. The prompt changes to # and ~ becomes /root.', 'Inside it, /root is yours.', 'Write the destination in full: /home/zero/out/. exit leaves the root session.'],
+    bar: ['sudo -i', 'ls /root/.local', 'cp /root/.local/ledger.enc /home/zero/out/', 'exit'],
     spec: {
       '/home/zero': HOME(),
       '/home/zero/out': D(493, 'zero:zero'),
@@ -225,7 +226,8 @@
     brief: 'Three payloads went to the vault and one of them was altered on the way. The manifest has the hashes.\n\nCheck all three, and write the name of the one that does not match into ~/out/tampered.txt.',
     goal: 'Find the file whose hash does not match the manifest; write its name to ~/out/tampered.txt.',
     hints: ['sha256sum FILE prints the hash.', 'You can hash several at once: sha256sum payload-1.bin payload-2.bin payload-3.bin', 'Compare against /srv/payload/manifest.txt.'],
-    bar: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > ~/out/tampered.txt'],
+    bar: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'cat ~/out/tampered.txt'],
+    phoneTyped: 'echo payload-3.bin > ~/out/tampered.txt',
     spec: (function () {
       var p1 = 'PAYLOAD-1\nrows: 41000\nowner: aurora\n', p2 = 'PAYLOAD-2\nrows: 12300\nowner: meridian\n', p3 = 'PAYLOAD-3\nrows: 214\nowner: bakery\n';
       var h = CE.Shell.C.sha256;
@@ -243,7 +245,7 @@
     procs: BASE_PROCS,
     solution: ['cat /srv/payload/manifest.txt', 'cd /srv/payload', 'sha256sum payload-1.bin payload-2.bin payload-3.bin', 'echo payload-3.bin > /home/zero/out/tampered.txt'],
     check: function (ctx) {
-      return (E.text(ctx, '/home/zero/out/tampered.txt') || '').trim() === 'payload-3.bin';
+      return (E.text(ctx, '/home/zero/out/tampered.txt') || '').indexOf('payload-3.bin') >= 0;
     },
     outro: 'Payload three, nine rows instead of two hundred and fourteen. Somebody is skimming, and it is not you.'
   });
@@ -273,14 +275,14 @@
     id: 26, code: 'JOB 026', title: 'The Mirror', reward: 1400,
     brief: 'The 10.0.9.2 box was a mirror. The real one is somewhere else and its address is in their configs.\n\nFind the primary host under /etc/mirror, get the admin password, and read /srv/mirror/flag.txt on it.',
     goal: 'Find the primary host, log in as admin, read /srv/mirror/flag.txt.',
-    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt.', 'ssh admin@HOST, then cat the flag.'],
+    hints: ['grep -r primary /etc/mirror searches every config at once.', 'The password is in /etc/mirror/pass.txt. If a file will not open, sudo can read it.', 'ssh admin@HOST, then cat the flag. The password becomes a button below once you read it.'],
     bar: ['ls /etc/mirror', 'grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'cat /srv/mirror/flag.txt'],
     spec: {
       '/home/zero': HOME(),
       '/etc/mirror': D(493, 'root:root'),
       '/etc/mirror/replica.conf': F('# replica\nupstream=10.0.9.2\nmode=read\n', 420, 'root:root'),
       '/etc/mirror/primary.conf': F('# live\nprimary=10.0.14.6\nport=22\nmode=readwrite\n', 420, 'root:root'),
-      '/etc/mirror/pass.txt': F('admin@10.0.14.6: Tru3-M1rr0r\n', 384, 'root:root')
+      '/etc/mirror/pass.txt': F('admin@10.0.14.6: Tru3-M1rr0r\n', 420, 'root:root')
     },
     net: {
       hosts: {
@@ -295,6 +297,7 @@
       }
     },
     procs: BASE_PROCS,
+    chipOnRead: [{ path: '/etc/mirror/pass.txt', chip: 'Tru3-M1rr0r' }],
     solution: ['grep -r primary /etc/mirror', 'cat /etc/mirror/pass.txt', 'ssh admin@10.0.14.6', 'Tru3-M1rr0r', 'cat /srv/mirror/flag.txt'],
     check: function (ctx) { return ctx.seen('/srv/mirror/flag.txt'); },
     outro: 'The live one. 2.1 million people, and a build number you can now find in a changelog if you want to know who wrote it.'
@@ -318,7 +321,13 @@
     check: function (ctx) {
       return ctx.seen('/srv/witness/contact.txt') && (!!E.node(ctx, '/home/zero/out/contact.txt') || !E.node(ctx, '/srv/witness/contact.txt'));
     },
-    outro: 'Contract closed. He paid within the hour, which he has never done before.'
+    resolveChoice: function (ctx) {
+      return E.node(ctx, '/home/zero/out/contact.txt') ? 'keep' : 'delete';
+    },
+    outroFor: {
+      keep: 'Contract closed. He paid within the hour, which he has never done before. Her contact is in ~/out, and it stays there.',
+      delete: 'Contract closed. The file is gone and the money is in. He paid within the hour, which he has never done before.'
+    },
   });
 
   level({

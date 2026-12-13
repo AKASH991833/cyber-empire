@@ -150,7 +150,7 @@
     id: 7, code: 'JOB 007', title: 'The Lock', reward: 380,
     brief: 'You left a file in ~/staging and now you cannot move it. A sync job you started three days ago is still holding it.\n\nFind the process, stop it properly, then move the file into ~/out.',
     goal: 'Move ~/staging/nightly.db into ~/out, after stopping the process holding it.',
-    hints: ['ps aux shows every process and its PID.', 'grep the list: ps aux | grep rsync', 'kill -9 PID forces it. A plain kill may be ignored.'],
+    hints: ['ps aux shows every process and its PID.', 'grep the list: ps aux | grep rsync', 'A plain kill is ignored by this one. kill -9 PID forces it.'],
     bar: ['ls -l ~/staging', 'ps aux', 'ps aux | grep rsync', 'kill -9 4411', 'mv ~/staging/nightly.db ~/out/'],
     spec: {
       '/home/zero': HOME(),
@@ -194,7 +194,7 @@
     id: 9, code: 'JOB 009', title: 'Vault Box', reward: 500,
     brief: 'First remote job. The box at 10.0.4.7 runs their document vault, and the root password is written on a sticky note somewhere in your own home.\n\nGet in as root and read /srv/vault/manifest.txt. Type exit to come back here.',
     goal: 'Log into 10.0.4.7 as root and read /srv/vault/manifest.txt.',
-    hints: ['Look for the password file first: ls -a ~ then cat it.', 'ssh root@10.0.4.7 opens the session; it will ask for the password.', 'On the remote box the prompt changes. cat the manifest, then exit.'],
+    hints: ['Look for the password file first: ls -a ~ then cat it.', 'ssh root@10.0.4.7 opens the session; it will ask for the password, and the password becomes a button below once you read it.', 'On the remote box the prompt changes. cat the manifest, then exit.'],
     bar: ['ls -a', 'cat .ssh/vault_pass.txt', 'ssh root@10.0.4.7', 'cat /srv/vault/manifest.txt', 'exit'],
     spec: {
       '/home/zero': HOME(),
@@ -216,6 +216,7 @@
       }
     },
     procs: BASE_PROCS,
+    chipOnRead: [{ path: '/home/zero/.ssh/vault_pass.txt', chip: 'V4ult-St4ge-77' }],
     solution: ['cat /home/zero/.ssh/vault_pass.txt', 'ssh root@10.0.4.7', 'V4ult-St4ge-77', 'cat /srv/vault/manifest.txt', 'exit'],
     check: function (ctx) { return ctx.seen('/srv/vault/manifest.txt'); },
     outro: 'The index, not the documents. Noted. Payment doubles for remote work from here on.'
@@ -271,7 +272,7 @@
   level({
     id: 12, code: 'JOB 012', title: 'Inside The Box', reward: 640,
     brief: 'A courier dropped a bundle on their file server: /srv/drop/bundle.tar. Inside it there is another compressed file, and inside that is the thing I actually want.\n\nUnpack both layers and read it.',
-    goal: 'Unpack /srv/drop/bundle.tar, decompress what is inside, and read the note.',
+    goal: 'Unpack /srv/drop/bundle.tar, decompress the .gz inside it, and read the note (wherever you unpack it).',
     hints: ['tar -xf bundle.tar unpacks into the current directory.', 'gunzip file.gz turns it back into a plain file.', 'ls after each step so you know what you have.'],
     bar: ['ls /srv/drop', 'cd /srv/drop', 'tar -xf bundle.tar', 'ls', 'gunzip inner.gz', 'cat inner'],
     spec: {
@@ -284,7 +285,12 @@
     },
     procs: BASE_PROCS,
     solution: ['cd /srv/drop', 'tar -xf bundle.tar', 'gunzip inner.gz', 'cat inner'],
-    check: function (ctx) { return ctx.seen('/srv/drop/inner'); },
+    check: function (ctx) {
+      var hits = V.walk(ctx.fs, '/').filter(function (it) {
+        return it.node.t === 'f' && it.node.c.indexOf('HANDOVER NOTE') === 0;
+      });
+      return hits.some(function (it) { return ctx.seen(it.path); });
+    },
     outro: '10.0.9.2. That is not in any contract I have seen. Keep it for later.'
   });
 
@@ -293,7 +299,8 @@
     brief: 'Their edge log has one address hammering the login form. I need the address, not a report.\n\nSort the traffic, count it, and put the top address in ~/out/attacker.txt.',
     goal: 'Find the most frequent address in /var/log/access.log and write it to ~/out/attacker.txt.',
     hints: ['cut -d" " -f1 takes the first space-separated field of each line.', 'sort | uniq -c counts repeats.', 'sort -rn puts the biggest count first, then head -3.'],
-    bar: ['head -5 /var/log/access.log', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > ~/out/attacker.txt'],
+    bar: ['head -5 /var/log/access.log', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -1 > ~/out/attacker.txt', 'cat ~/out/attacker.txt'],
+    phoneTyped: 'echo 203.0.113.44 > ~/out/attacker.txt',
     spec: {
       '/home/zero': HOME(),
       '/home/zero/out': D(493, 'zero:zero'),
@@ -311,8 +318,8 @@
     procs: BASE_PROCS,
     solution: ['cut -d" " -f1 /var/log/access.log | sort | uniq -c | sort -rn | head -3', 'echo 203.0.113.44 > /home/zero/out/attacker.txt'],
     check: function (ctx) {
-      var t = E.text(ctx, '/home/zero/out/attacker.txt');
-      return !!t && t.trim() === '203.0.113.44';
+      var t = E.text(ctx, '/home/zero/out/attacker.txt') || '';
+      return t.indexOf('203.0.113.44') >= 0;
     },
     outro: 'Nine failed logins from one address in twenty minutes. Somebody is patient and not very good.'
   });

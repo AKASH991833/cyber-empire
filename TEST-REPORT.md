@@ -13,11 +13,27 @@ Two real bugs were found and fixed this way:
 - `kill -9 PID` parsed `-9` as a PID (found on job 7).
 - a `gunzip`/`zcat` offset error corrupted decompressed text (found on job 12).
 
+## 1b. Every job is solvable from the phone chips
+
+`node tests/chips.js` builds each job and runs only the commands in its phone command bar, in order, exactly as a player tapping the chips would (a password chip is tapped at the password prompt, where it appears).
+
+Result: **30/30**. Job 24 is the one exception the game tells you about: the bar cannot name the tampered file, so the player types `payload-3.bin` - the test uses the level's declared `phoneTyped` value for that job.
+
+## 1c. Shell syntax suite
+
+`node tests/syntax.js` - **20/20 pass**: `;` `&&` `||`, `2>/dev/null`, `2>&1`, stderr to a file, globs at the top level and inside a subdirectory, `<` input redirection, trailing-pipe syntax error, `grep -e`, `touch` on a bad path, `echo $?` after success and failure, `cd -`, `mkdir -p a/b/c`, `mkdir` without `-p` still failing, permission-denied naming the file, `help` not leaking internals, `exit` inside a root session, `su` without a password.
+
 ## 2. Every job is playable through the UI (automated, headless Chrome)
 
 `node tests/playthrough.js` clears the save, then for each of the 30 jobs: opens the brief, types each solution command into the terminal with real key events, waits for the completion card, answers the decision cards, and presses NEXT.
 
 Result: **30/30 jobs completed, 23,480 credits, 0 console errors, 0 page errors.** The ending card appears after job 30.
+
+`node tests/phone.js` does the same on a 390x844 touch viewport, tapping chips and RUN instead of typing: **30/30 jobs, 0 errors.**
+
+## 2b. Persistence
+
+Checked directly: complete job 6 (which writes `~/out/evidence.tar.gz`), snapshot the home directory, start job 7, restore. The archive is still in `~/out`, job 7's own files are untouched, and `ls ~/out` lists it.
 
 ## 3. Shell behaviour checked by hand
 
@@ -43,6 +59,33 @@ Result: **30/30 jobs completed, 23,480 credits, 0 console errors, 0 page errors.
 - Desktop 1280x760 and 1600x900: HUD, objective, terminal, command bar; input pinned to the bottom of the terminal; long output scrolls without moving the input.
 - Phone 390x844 (touch): command chips scroll horizontally, RUN/Tab/arrows stay fixed on the right; tapping a chip inserts without opening the keyboard; RUN executes. Verified by screenshot after a real tap.
 - Boot screen, menu, level select, brief card, decision card, completion card and ending card all inspected as rendered images.
+
+## 4b. Fixes made after the first review
+
+An independent review played the live build and found real defects. All of these were fixed and re-tested:
+
+- job 23's `~` resolved to `/home/root` after `sudo -i`; `~` is now per user, and the objective and chip use `/home/zero/out/`.
+- job 7 taught a false lesson: a plain `kill` released the lock. A stubborn process now really ignores SIGTERM and keeps the lock; only `kill -9` frees it.
+- job 27's decision was never recorded; it is now taken from what the player actually did, both outros exist, and the ending differs.
+- job 26's chip could not read a 0600 file; the file is readable, the hint mentions sudo, and the password becomes a chip.
+- job 12's check only accepted one unpack location; it now accepts the note anywhere.
+- job 22 promised a copy in `~/out` and wrote nothing; the copy is written and the home directory now persists between jobs.
+- `mkdir -p a/b/c` failed; fixed.
+- `;` `&&` `||` `2>` `2>&1` `<` globs, `$?`, `cd -`, `grep -e` and trailing-pipe errors did not exist; all implemented.
+- `help` exposed three internal helpers and claimed 61 commands; it now hides them and reports the real 56.
+- `exit` printed an ssh message after `sudo -i`; sessions now know what kind they are.
+- REPLAY restarted job 30; it restarts the game.
+- Replaying a completed job paid again; payment is once per job.
+- job 17's goal now says the newest release, which is what the check wants.
+- jobs 13, 16 and 24 had the answer printed in the chip bar; removed.
+- phone chips: scrolling strip with a fade, taller targets, no Tab or arrows on touch, RUN always reachable, and a password chip where one is needed.
+- the terminal's empty space at the start of a job is now the client brief itself.
+- locked level cells raised in contrast, scrollbars styled.
+- the dossier quoted numbers that contradicted the HUD; it no longer does.
+- sudo was inconsistent; on this relay it never asks, and `help` says so.
+- permission-denied messages now name the file.
+- the ending card states the path taken and offers PLAY AGAIN.
+- the ambient hum was two sines at 54 Hz (inaudible on a phone) beating at 1.7 Hz; it is now 110 Hz + 165 Hz through a 700 Hz lowpass, louder.
 
 ## 5. Not verified
 

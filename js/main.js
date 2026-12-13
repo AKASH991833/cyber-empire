@@ -15,7 +15,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
   }
 
-  var st = { level: null, ctx: null, input: '', pos: 0, hist: -1, hint: 0, over: false, asking: false };
+  var st = { level: null, ctx: null, input: '', pos: 0, hist: -1, hint: 0, over: false, asking: false, chipsAdded: {} };
   var inputEl;
 
   /* ---------------- terminal input ---------------- */
@@ -78,10 +78,12 @@
     if (!level) return;
     st.level = level;
     st.ctx = E.makeCtx(level);
+    E.restoreHome(st.ctx, save.home);
     st.hint = 0;
     st.over = false;
     st.asking = false;
     st.hist = -1;
+    st.chipsAdded = {};
     setInput('');
     UI.show('game');
     UI.clear();
@@ -90,14 +92,15 @@
     UI.setPrompt(E.prompt(st.ctx));
     UI.setChips(level.bar, { insert: insert, tab: completion, up: historyPrev, down: historyNext, run: function () { submit(); } });
     UI.print(['\x05relay://\x06' + level.code + '\x05  \x06' + '\x03' + level.title + '\x04', ''], 'sys');
-    UI.print(['\x05Type commands and press enter. \x06\x03help\x04\x05 lists everything this box can do, \x03man CMD\x04\x05 explains one.\x06', ''], 'dim');
+    String(level.brief).split('\n').forEach(function (l) {
+      if (l.trim()) UI.print(['\x05' + l + '\x06'], 'dim');
+    });
+    UI.print(['', '\x05--- ' + level.goal + ' ---\x06', ''], 'dim');
+    UI.print(['\x05\x03help\x04\x05 lists every command on this box, \x03man CMD\x04\x05 explains one.\x06', ''], 'dim');
     CE.Portal.gameplayStart();
     focusInput();
     if (!opts || !opts.silent) {
-      UI.brief(level, save.credits, function () {
-        UI.print(['\x05--- ' + level.goal + ' ---\x06', ''], 'dim');
-        focusInput();
-      });
+      UI.brief(level, save.credits, function () { focusInput(); });
     }
   }
 
@@ -138,8 +141,21 @@
     if (res.out && res.out.length) UI.print(res.out);
     if (res.err && res.err.length) { UI.print(res.err, 'bad'); A.denied(); }
     UI.setPrompt(E.prompt(st.ctx));
-    if (res.ask) st.asking = true;
+    if (res.ask) {
+      st.asking = true;
+      UI.print(['\x05' + (res.ask.label || 'password: ') + '\x06'], 'dim');
+    }
     if (res.reset) { startLevel(st.level.id); return; }
+    if (st.level.chipOnRead) {
+      st.level.chipOnRead.forEach(function (c) {
+        if (st.ctx.seen(c.path) && !st.chipsAdded[c.chip]) {
+          st.chipsAdded[c.chip] = 1;
+          UI.addChip(c.chip, insert);
+        }
+      });
+    }
+    save.home = E.snapshotHome(st.ctx);
+    persist();
     if (E.judge(st.ctx)) { finish(); return; }
     if (res.code === 127) A.error();
     focusInput();
@@ -151,21 +167,37 @@
     UI.setObjective(level.goal, true);
     CE.Portal.gameplayStop();
     A.success();
+    if (!save.done[level.id]) save.credits += level.reward || 0;
     save.done[level.id] = 1;
-    save.credits += level.reward || 0;
     save.maxLevel = Math.max(save.maxLevel, Math.min(30, level.id + 1));
     save.started = true;
+    var outro = level.outro;
+    if (level.resolveChoice) {
+      var picked = level.resolveChoice(st.ctx);
+      save.choices[level.id] = picked;
+      if (level.outroFor && level.outroFor[picked]) outro = level.outroFor[picked];
+    }
+    save.home = E.snapshotHome(st.ctx);
     persist();
     UI.setHud({ credits: save.credits });
     var after = function () {
       if (level.id >= 30) return ending();
       UI.complete(level, save.credits, function () {
         CE.Portal.commercialBreak().then(function () { startLevel(level.id + 1); });
-      }, toMenu);
+      }, toMenu, outro);
     };
     if (level.choice) {
       UI.choice(level, function (pick) {
         save.choices[level.id] = pick;
+        if (pick === 'keep' && level.id === 22) {
+          var src = E.node(st.ctx, '/srv/drop/dossier.txt');
+          if (src) {
+            var outDir = E.node(st.ctx, '/home/zero/out');
+            if (!outDir) { V.mkdir(st.ctx.fs, '/home/zero/out', 493, 'zero:zero'); }
+            V.write(st.ctx.fs, '/home/zero/out/dossier.txt', src.c);
+          }
+        }
+        save.home = E.snapshotHome(st.ctx);
         persist();
         after();
       });
@@ -176,7 +208,17 @@
 
   function ending() {
     var end = CE.Levels.ending(save);
-    UI.ending(end, { credits: save.credits, jobs: Object.keys(save.done).length }, toMenu);
+    var kept = save.choices['22'] === 'keep';
+    var witness = save.choices['27'] === 'keep';
+    end.path = 'You kept the dossier: ' + (kept ? 'yes' : 'no') + '.  You kept her contact: ' + (witness ? 'yes' : 'no') + '.';
+    UI.ending(end, { credits: save.credits, jobs: Object.keys(save.done).length }, toMenu, function () {
+      UI.confirm('RESTART', 'Play the thirty jobs again from job 001? Your credits and choices start over.', 'RESTART', function () {
+        var muted = save.muted;
+        save = { v: 1, maxLevel: 1, credits: 0, done: {}, choices: {}, muted: muted, started: false };
+        persist();
+        startLevel(1);
+      });
+    });
     save.finished = true;
     persist();
   }
@@ -184,6 +226,8 @@
   /* ---------------- menu ---------------- */
   function toMenu() {
     CE.Portal.gameplayStop();
+    if (st.ctx) save.home = E.snapshotHome(st.ctx);
+    persist();
     UI.close();
     UI.show('menu');
     var wrap = UI.menu({
@@ -191,7 +235,7 @@
       credits: save.credits, muted: save.muted, started: save.started
     });
     $('m-continue').addEventListener('click', function () {
-      startLevel(Math.min(save.maxLevel, 30));
+      startLevel(save.finished ? 1 : Math.min(save.maxLevel, 30));
     });
     $('m-sound').addEventListener('click', function () {
       save.muted = !save.muted; persist(); A.setMuted(save.muted); toMenu();
