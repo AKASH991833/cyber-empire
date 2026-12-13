@@ -6,7 +6,9 @@ Date: 2026-12-13. Build tested: `index.html` 150 KB, built by `node build.js`.
 
 `node tests/solve.js` loads the actual game modules in Node, builds each job's filesystem, and runs that job's documented solution through the same `Engine.feed` path the UI uses. It then runs the job's own `check()`.
 
-Result: **30/30 pass**. The check runs after every command, so `solvedAt` also confirms a job cannot complete by accident before the last step.
+`solve.js` also checks that all four decision combinations reach four different endings.
+
+Result: **30/30 pass**, four distinct endings. The check runs after every command, so `solvedAt` also confirms a job cannot complete by accident before the last step.
 
 Two real bugs were found and fixed this way:
 - a pipe stage was concatenating its output with the previous stage instead of replacing it (found on job 13, the `cut | sort | uniq -c` job);
