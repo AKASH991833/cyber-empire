@@ -399,7 +399,7 @@
   CE.Levels.ending = function (save) {
     var c = (save && save.choices) || {};
     var keptDossier = c['22'] === 'keep';
-    var keptWitness = !!c['27'];
+    var keptWitness = c['27'] === 'keep';
     if (keptDossier && keptWitness) {
       return {
         title: 'THE LEDGER NEVER LAUNCHED',

@@ -37,5 +37,12 @@ CE.Levels.list.forEach(function (level) {
 });
 
 console.log(rows.join('\n'));
+// every decision combination must reach its own ending
+var combos = [['keep', 'keep'], ['hand', 'keep'], ['keep', 'delete'], ['hand', 'delete']];
+var titles = combos.map(function (c) { return CE.Levels.ending({ choices: { 22: c[0], 27: c[1] } }).title; });
+var unique = titles.filter(function (t, i) { return titles.indexOf(t) === i; }).length;
+if (unique !== 4) { fails++; console.log('FAIL endings are not distinct: ' + titles.join(' / ')); }
+else console.log('PASS four distinct endings: ' + titles.join(' / '));
+
 console.log('\n' + (CE.Levels.list.length - fails) + '/' + CE.Levels.list.length + ' levels solvable');
 process.exit(fails ? 1 : 0);
